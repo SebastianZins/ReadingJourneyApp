@@ -5,7 +5,7 @@ import { UserService } from "../core/user.service";
 @Component({
   imports: [ButtonModule],
   template: `<section>
-    <small>MEINE LESE­REISE</small>
+    <small>MEINE LESE­REISE TEST</small>
     <h1>Hallo, {{ users.currentUser()?.name }}!</h1>
     <p>Hier entsteht deine persönliche Bibliothek.</p>
     <button pButton (click)="auth.logout()">Abmelden</button>
