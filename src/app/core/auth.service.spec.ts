@@ -1,0 +1,200 @@
+import { TestBed } from "@angular/core/testing";
+import {
+  provideHttpClient,
+  withInterceptors,
+  withXsrfConfiguration,
+  HttpClient,
+} from "@angular/common/http";
+import {
+  provideHttpClientTesting,
+  HttpTestingController,
+} from "@angular/common/http/testing";
+import {
+  Router,
+  provideRouter,
+  ActivatedRouteSnapshot,
+  RouterStateSnapshot,
+} from "@angular/router";
+import { MessageService } from "primeng/api";
+import { firstValueFrom } from "rxjs";
+import { AuthService } from "./auth.service";
+import { UserService } from "./user.service";
+import { API, SETTINGS } from "../app.constants";
+import { authGuard, guestGuard } from "./guards";
+import { authInterceptor, errorInterceptor } from "./interceptors";
+
+const user = {
+  id: "1",
+  name: "Test",
+  mail: "test@example.org",
+  mfaActive: true,
+};
+const success = { status: "authenticated", user };
+const credentials = { mail: user.mail, password: "test", rememberMe: true };
+const denied = { status: 401, statusText: "Unauthorized" };
+let auth: AuthService,
+  http: HttpTestingController,
+  client: HttpClient,
+  router: Router;
+beforeEach(() => {
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([]),
+      MessageService,
+      provideHttpClient(
+        withXsrfConfiguration({
+          cookieName: SETTINGS.xsrf,
+          headerName: SETTINGS.header,
+        }),
+        withInterceptors([errorInterceptor, authInterceptor]),
+      ),
+      provideHttpClientTesting(),
+    ],
+  });
+  auth = TestBed.inject(AuthService);
+  http = TestBed.inject(HttpTestingController);
+  client = TestBed.inject(HttpClient);
+  router = TestBed.inject(Router);
+  vi.spyOn(router, "navigateByUrl").mockResolvedValue(true);
+});
+afterEach(() => http.verify());
+async function start() {
+  const init = auth.initialize();
+  http.expectOne(API.check).flush(success);
+  await init;
+}
+function guard(fn: typeof authGuard) {
+  return TestBed.runInInjectionContext(() =>
+    fn({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot),
+  );
+}
+it("guards both routes and restores the profile once", async () => {
+  expect(guard(authGuard).toString()).toBe("/login");
+  expect(guard(guestGuard)).toBe(true);
+  await start();
+  expect(TestBed.inject(UserService).currentUser()).toEqual(user);
+  expect(guard(authGuard)).toBe(true);
+  expect(guard(guestGuard).toString()).toBe("/home");
+});
+it.each([
+  [401, "unauthenticated"],
+  [503, "unavailable"],
+] as const)("handles check %i", async (status, state) => {
+  const init = auth.initialize();
+  http.expectOne(API.check).flush(null, { status, statusText: "error" });
+  await init;
+  expect(auth.status()).toBe(state);
+});
+it("does not grant access before MFA succeeds", async () => {
+  const p = auth.login(credentials);
+  const req = http.expectOne(API.login);
+  expect(req.request.body).toEqual(credentials);
+  req.flush({ status: "mfaRequired" });
+  await p;
+  expect(auth.isAuthenticated()).toBe(false);
+  expect(router.navigateByUrl).not.toHaveBeenCalled();
+  const invalid = auth.verifyMfa("111111");
+  http.expectOne(API.verify).flush(null, denied);
+  await expect(invalid).rejects.toBeDefined();
+  expect(auth.status()).toBe("mfaRequired");
+  const verify = auth.verifyMfa("123456");
+  http.expectOne(API.verify).flush(success);
+  await verify;
+  expect(auth.isAuthenticated()).toBe(true);
+  expect(router.navigateByUrl).toHaveBeenCalledWith("/home", {
+    replaceUrl: true,
+  });
+});
+it("cancels the challenge only", async () => {
+  const p = auth.login(credentials);
+  http.expectOne(API.login).flush({ status: "mfaRequired" });
+  await p;
+  const cancel = auth.cancelMfa();
+  http.expectOne(API.cancel).flush(null);
+  await cancel;
+  expect(auth.status()).toBe("unauthenticated");
+});
+it("adds XSRF to login and reports failures without refresh", async () => {
+  document.cookie = SETTINGS.xsrf + "=csrf; path=/";
+  const toast = vi.spyOn(TestBed.inject(MessageService), "add");
+  const p = auth.login(credentials);
+  const req = http.expectOne(API.login);
+  expect(req.request.headers.get(SETTINGS.header)).toBe("csrf");
+  req.flush(null, denied);
+  await expect(p).rejects.toBeDefined();
+  expect(toast).toHaveBeenCalledOnce();
+});
+it("logs in directly and clears user on logout", async () => {
+  const login = auth.login(credentials);
+  http.expectOne(API.login).flush(success);
+  await login;
+  expect(auth.isAuthenticated()).toBe(true);
+  const logout = auth.logout();
+  http.expectOne(API.logout).flush(null);
+  await logout;
+  expect(TestBed.inject(UserService).currentUser()).toBeNull();
+});
+const get = (id: number) => firstValueFrom(client.get("/api/" + id));
+const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+it("shares refresh, retries FIFO and skips cancelled requests", async () => {
+  await start();
+  const all = [get(1), get(2)];
+  http.expectOne("/api/1").flush(null, denied);
+  http.expectOne("/api/2").flush(null, denied);
+  client.get("/api/cancelled").subscribe().unsubscribe();
+  all.push(get(3));
+  http.expectNone("/api/3");
+  http.expectOne(API.refresh).flush(null);
+  await tick();
+  all.push(get(4));
+  for (let id = 1; id <= 4; id++) {
+    http.expectNone("/api/" + (id + 1));
+    http.expectOne("/api/" + id).flush(id);
+    await tick();
+  }
+  expect(await Promise.all(all)).toEqual([1, 2, 3, 4]);
+});
+it("rejects all jobs and logs out on refresh failure", async () => {
+  await start();
+  const a = get(1);
+  http.expectOne("/api/1").flush(null, denied);
+  const results = Promise.allSettled([a, get(2)]);
+  http.expectOne(API.refresh).flush(null, denied);
+  expect((await results).every((r) => r.status === "rejected")).toBe(true);
+  http.expectOne(API.logout).flush(null);
+  expect(auth.isAuthenticated()).toBe(false);
+});
+it("does not refresh twice on a late 401", async () => {
+  await start();
+  const both = Promise.all([get(1), get(2)]);
+  const late = http.expectOne("/api/2");
+  http.expectOne("/api/1").flush(null, denied);
+  http.expectOne(API.refresh).flush(null);
+  await tick();
+  http.expectOne("/api/1").flush(1);
+  await tick();
+  late.flush(null, denied);
+  http.expectOne("/api/2").flush(2);
+  await both;
+});
+it("stops after one retry", async () => {
+  await start();
+  const a = get(1);
+  http.expectOne("/api/1").flush(null, denied);
+  http.expectOne(API.refresh).flush(null);
+  await tick();
+  http.expectOne("/api/1").flush(null, denied);
+  await expect(a).rejects.toBeDefined();
+  http.expectOne(API.logout).flush(null);
+});
+it("cannot restore access after logout while refreshing", async () => {
+  await start();
+  const a = get(1);
+  http.expectOne("/api/1").flush(null, denied);
+  const out = auth.logout();
+  http.expectOne(API.logout).flush(null);
+  http.expectOne(API.refresh).flush(null);
+  await expect(a).rejects.toBeDefined();
+  await out;
+  expect(auth.isAuthenticated()).toBe(false);
+});

@@ -1,0 +1,22 @@
+:root {
+  color-scheme: light;
+  --background: #faf9f5;
+  --surface: #fffefa;
+  --ink: #242f40;
+  --muted: #586373;
+  --border: #deded9;
+  --primary: #96bff3;
+  --hover: #80afea;
+  --contrast: #112b4d;
+}
+:root.app-dark {
+  color-scheme: dark;
+  --background: #211f1d;
+  --surface: #2d2a27;
+  --ink: #faf5eb;
+  --muted: #c0b7ad;
+  --border: #49433d;
+  --primary: #ffa563;
+  --hover: #ffb77f;
+  --contrast: #341b0d;
+}
