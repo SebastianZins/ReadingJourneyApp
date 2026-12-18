@@ -1,0 +1,150 @@
+:host {
+  display: block;
+  flex: none;
+  width: 15rem;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+}
+nav {
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: env(safe-area-inset-top);
+  height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow: auto;
+  padding: 1rem 0.75rem;
+  gap: 0.35rem;
+}
+a,
+button,
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0 0.8rem;
+  min-height: 3rem;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 550;
+  text-decoration: none;
+  background: none;
+  border: 0;
+  border-radius: 0.8rem;
+}
+.brand {
+  color: var(--ink);
+  font-weight: 750;
+  margin-bottom: 1rem;
+}
+svg {
+  width: 1.4rem;
+  height: 1.4rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.brand svg {
+  background: var(--primary);
+  color: var(--contrast);
+  padding: 0.32rem;
+  border-radius: 0.55rem;
+  width: 2rem;
+  height: 2rem;
+}
+button {
+  cursor: pointer;
+}
+a:hover,
+button:hover {
+  background: var(--background);
+  color: var(--ink);
+}
+.active {
+  background: var(--primary);
+  color: var(--contrast);
+}
+.settings {
+  margin-top: auto;
+}
+@media (orientation: landscape) and (min-width: 36rem) {
+  :host(.compact) {
+    width: 4.75rem;
+    span {
+      display: none;
+    }
+    a,
+    button,
+    .brand {
+      justify-content: center;
+      padding: 0;
+    }
+    button svg {
+      transform: rotate(180deg);
+    }
+  }
+}
+@media (orientation: portrait), (width < 36rem) {
+  :host {
+    width: 100%;
+    border: 0;
+    height: calc(4.5rem + env(safe-area-inset-top));
+  }
+  .brand,
+  button,
+  .settings span {
+    display: none;
+  }
+  nav {
+    position: fixed;
+    inset: auto 0 0;
+    height: auto;
+    overflow: visible;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    z-index: 5;
+    flex-direction: row;
+    padding: 0.4rem env(safe-area-inset-right)
+      calc(0.4rem + env(safe-area-inset-bottom)) env(safe-area-inset-left);
+    gap: 0;
+  }
+  a {
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    font-size: 0.75rem;
+    gap: 0.2rem;
+    padding: 0.25rem 0;
+  }
+  a.active {
+    background: none;
+    color: var(--ink);
+    font-weight: 750;
+  }
+  .active svg {
+    background: var(--primary);
+    color: var(--contrast);
+    border-radius: 1rem;
+    width: 3.25rem;
+    height: 1.8rem;
+    padding: 0.2rem;
+  }
+  a svg {
+    height: 1.8rem;
+    width: 3.25rem;
+    padding: 0.2rem;
+  }
+  .settings {
+    position: fixed;
+    top: calc(0.75rem + env(safe-area-inset-top));
+    right: calc(1rem + env(safe-area-inset-right));
+    width: 3rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+  .settings svg {
+    width: 2rem;
+  }
+}

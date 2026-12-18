@@ -1,3 +1,4 @@
+import { Navigation } from "./navigation";
 import { Component, inject } from "@angular/core";
 import { RouterOutlet } from "@angular/router";
 import { ToastModule } from "primeng/toast";
@@ -6,19 +7,23 @@ import { ThemeService } from "./core/theme.service";
 import { AuthService } from "./core/auth.service";
 @Component({
   selector: "app-root",
-  imports: [RouterOutlet, ToastModule, ButtonModule],
+  imports: [Navigation, RouterOutlet, ToastModule, ButtonModule],
   template: ` <p-toast />
-    <header>
-      <strong><span>◫</span> ReadingJourney</strong>
-      <button
-        pButton
-        severity="secondary"
-        [text]="true"
-        (click)="theme.toggle()"
-      >
-        {{ theme.dark() ? "☀ Hell" : "☾ Dunkel" }}
-      </button>
-    </header>
+    @if (auth.status() === "authenticated") {
+      <app-navigation />
+    } @else {
+      <header>
+        <strong><span>◫</span> ReadingJourney</strong>
+        <button
+          pButton
+          severity="secondary"
+          [text]="true"
+          (click)="theme.toggle()"
+        >
+          {{ theme.dark() ? "☀ Hell" : "☾ Dunkel" }}
+        </button>
+      </header>
+    }
     <main>
       @if (auth.status() === "unavailable") {
         <aside role="alert">

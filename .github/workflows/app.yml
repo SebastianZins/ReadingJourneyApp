@@ -14,3 +14,35 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+
+  publish:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build image
+        run: docker build --tag ghcr.io/sebastianzins/readingjourneyapp:${{ github.sha }} .
+      - name: Publish image
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          image=ghcr.io/sebastianzins/readingjourneyapp
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "${{ github.actor }}" --password-stdin
+          docker push "$image:${{ github.sha }}"
+          # Superseded runs must not move the deployment tag.
+          current=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [ "$current" = "${{ github.sha }}" ]; then
+            docker tag "$image:${{ github.sha }}" "$image:main"
+            docker push "$image:main"
+          fi
+    concurrency:
+      group: publish-main
+      cancel-in-progress: false

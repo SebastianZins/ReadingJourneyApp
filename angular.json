@@ -42,6 +42,15 @@
                 "fonts": false
               }
             },
+            "homeserver": {
+              "baseHref": "/readingJourney/app/",
+              "fileReplacements": [
+                {
+                  "replace": "src/app/api-prefix.ts",
+                  "with": "src/app/api-prefix.homeserver.ts"
+                }
+              ]
+            },
             "development": {
               "optimization": false,
               "sourceMap": true

@@ -80,3 +80,28 @@ it("shows the signed-in user and dispatches logout", () => {
   f.nativeElement.querySelector("button").click();
   expect(auth.logout).toHaveBeenCalledOnce();
 });
+it("links to all signed-in pages and toggles the sidebar", () => {
+  status.set("authenticated");
+  vi.stubGlobal("matchMedia", () => ({
+    matches: true,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+  const f = TestBed.createComponent(App);
+  f.detectChanges();
+  const nav: HTMLElement = f.nativeElement.querySelector("app-navigation");
+  expect(Array.from(nav.querySelectorAll("a"), (a) => a.pathname)).toEqual([
+    "/home",
+    "/library",
+    "/read",
+    "/statistics",
+    "/settings",
+  ]);
+  const toggle = nav.querySelector("button")!;
+  toggle.click();
+  f.detectChanges();
+  expect(nav.classList.contains("compact")).toBe(true);
+  toggle.click();
+  f.detectChanges();
+  expect(nav.classList.contains("compact")).toBe(false);
+});

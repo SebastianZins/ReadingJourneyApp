@@ -1,12 +1,18 @@
+import { API_PREFIX } from "./api-prefix";
+
 export const ROUTES = {
   home: "home",
+  library: "library",
+  read: "read",
+  statistics: "statistics",
+  settings: "settings",
   login: "login",
   register: "register",
   root: "",
   fallback: "**",
 } as const;
 export const API_VERSION = "v1";
-export const API_BASE = `/api/${API_VERSION}/`;
+export const API_BASE = `${API_PREFIX}/${API_VERSION}/`;
 export const API = {
   base: API_BASE,
   xsrf: API_BASE + "auth/xsrf",
