@@ -60,6 +60,8 @@ beforeEach(() => {
 afterEach(() => http.verify());
 async function start() {
   const init = auth.initialize();
+  http.expectOne(API.xsrf).flush(null);
+  await Promise.resolve();
   http.expectOne(API.check).flush(success);
   await init;
 }
@@ -81,6 +83,8 @@ it.each([
   [503, "unavailable"],
 ] as const)("handles check %i", async (status, state) => {
   const init = auth.initialize();
+  http.expectOne(API.xsrf).flush(null);
+  await Promise.resolve();
   http.expectOne(API.check).flush(null, { status, statusText: "error" });
   await init;
   expect(auth.status()).toBe(state);
@@ -134,22 +138,22 @@ it("logs in directly and clears user on logout", async () => {
   await logout;
   expect(TestBed.inject(UserService).currentUser()).toBeNull();
 });
-const get = (id: number) => firstValueFrom(client.get("/api/" + id));
+const get = (id: number) => firstValueFrom(client.get("/api/v1/" + id));
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 it("shares refresh, retries FIFO and skips cancelled requests", async () => {
   await start();
   const all = [get(1), get(2)];
-  http.expectOne("/api/1").flush(null, denied);
-  http.expectOne("/api/2").flush(null, denied);
-  client.get("/api/cancelled").subscribe().unsubscribe();
+  http.expectOne("/api/v1/1").flush(null, denied);
+  http.expectOne("/api/v1/2").flush(null, denied);
+  client.get("/api/v1/cancelled").subscribe().unsubscribe();
   all.push(get(3));
-  http.expectNone("/api/3");
+  http.expectNone("/api/v1/3");
   http.expectOne(API.refresh).flush(null);
   await tick();
   all.push(get(4));
   for (let id = 1; id <= 4; id++) {
-    http.expectNone("/api/" + (id + 1));
-    http.expectOne("/api/" + id).flush(id);
+    http.expectNone("/api/v1/" + (id + 1));
+    http.expectOne("/api/v1/" + id).flush(id);
     await tick();
   }
   expect(await Promise.all(all)).toEqual([1, 2, 3, 4]);
@@ -157,7 +161,7 @@ it("shares refresh, retries FIFO and skips cancelled requests", async () => {
 it("rejects all jobs and logs out on refresh failure", async () => {
   await start();
   const a = get(1);
-  http.expectOne("/api/1").flush(null, denied);
+  http.expectOne("/api/v1/1").flush(null, denied);
   const results = Promise.allSettled([a, get(2)]);
   http.expectOne(API.refresh).flush(null, denied);
   expect((await results).every((r) => r.status === "rejected")).toBe(true);
@@ -167,34 +171,52 @@ it("rejects all jobs and logs out on refresh failure", async () => {
 it("does not refresh twice on a late 401", async () => {
   await start();
   const both = Promise.all([get(1), get(2)]);
-  const late = http.expectOne("/api/2");
-  http.expectOne("/api/1").flush(null, denied);
+  const late = http.expectOne("/api/v1/2");
+  http.expectOne("/api/v1/1").flush(null, denied);
   http.expectOne(API.refresh).flush(null);
   await tick();
-  http.expectOne("/api/1").flush(1);
+  http.expectOne("/api/v1/1").flush(1);
   await tick();
   late.flush(null, denied);
-  http.expectOne("/api/2").flush(2);
+  http.expectOne("/api/v1/2").flush(2);
   await both;
 });
 it("stops after one retry", async () => {
   await start();
   const a = get(1);
-  http.expectOne("/api/1").flush(null, denied);
+  http.expectOne("/api/v1/1").flush(null, denied);
   http.expectOne(API.refresh).flush(null);
   await tick();
-  http.expectOne("/api/1").flush(null, denied);
+  http.expectOne("/api/v1/1").flush(null, denied);
   await expect(a).rejects.toBeDefined();
   http.expectOne(API.logout).flush(null);
 });
 it("cannot restore access after logout while refreshing", async () => {
   await start();
   const a = get(1);
-  http.expectOne("/api/1").flush(null, denied);
+  http.expectOne("/api/v1/1").flush(null, denied);
   const out = auth.logout();
   http.expectOne(API.logout).flush(null);
   http.expectOne(API.refresh).flush(null);
   await expect(a).rejects.toBeDefined();
   await out;
   expect(auth.isAuthenticated()).toBe(false);
+});
+it("registers without creating a session or intercepting a failed signup", async () => {
+  const data = {
+    name: user.name,
+    mail: user.mail,
+    password: "ein langes Passwort",
+  };
+  const pending = auth.register(data);
+  const req = http.expectOne(API.register);
+  expect(req.request.method).toBe("POST");
+  expect(req.request.body).toEqual(data);
+  req.flush(null, { status: 204, statusText: "No Content" });
+  await pending;
+  expect(auth.isAuthenticated()).toBe(false);
+  const failed = auth.register(data);
+  http.expectOne(API.register).flush(null, denied);
+  await expect(failed).rejects.toBeDefined();
+  http.expectNone(API.refresh);
 });

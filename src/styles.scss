@@ -104,3 +104,15 @@ aside {
 aside button {
   margin: 0.5rem;
 }
+.auth-link {
+  margin: 1.25rem 0 0;
+  text-align: center;
+  font-size: 0.925rem;
+}
+.auth-link a {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration-color: var(--primary);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
+}

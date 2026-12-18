@@ -18,12 +18,13 @@ Siehe [PrimeUI Community License](https://primeui.dev/licenses/community).
 
 ## API-Vertrag
 
-Alle Endpunkte erwarten POST unter /api/auth/. Anfragen ohne Parameter senden {}.
+Vor dem ersten POST ruft Angular GET /api/v1/auth/xsrf auf. Alle folgenden Endpunkte erwarten POST unter /api/v1/auth/. Anfragen ohne Parameter senden {}.
 User enthält id, name, mail (Strings) und mfaActive (Boolean).
 
 | Pfad | Eingabe | Erfolg |
 | --- | --- | --- |
 | check | {} | status authenticated mit user oder unauthenticated, alternativ 401 bei fehlender Sitzung |
+| register | name, mail, password | 204, anschließend regulär anmelden |
 | login | mail, password, rememberMe | status authenticated mit user oder mfaRequired |
 | mfa/verify | code als sechsstelliger String | status authenticated mit user |
 | mfa/cancel | {} | 204, nur die offene Challenge verwerfen |
@@ -39,7 +40,7 @@ Beispiel für einen vollständigen Login
 - Der Server setzt JWT und rotierendes Refresh-Token als Secure HttpOnly Cookies mit passendem SameSite und Pfad. Bei MFA bis zur Bestätigung nur die kurzlebige Challenge ausstellen. Remember Me serverseitig an die Challenge binden.
 - Ohne Remember Me Sitzungscookies ohne Max-Age und Expires verwenden. Reload und neue Tabs teilen sich die Sitzung. Browser können Sitzungscookies beim Wiederherstellen der letzten Sitzung behalten. Mit Remember Me darf der Server persistente Cookies ausstellen und bei check verlängern. Absolute Laufzeit und Inaktivitätslimit immer serverseitig erzwingen.
 - Beim Start einmal check ausführen. Für abgelaufene Access Tokens mit gültiger Sitzung das gemeinsame Verhalten bei Reload und neuen Tabs serverseitig berücksichtigen. Interne Navigation verwendet den Signal-State.
-- XSRF-Token vor dem ersten POST bereitstellen (z. B. beim HTML-Abruf). Lesbares Cookie RJ-XSRF-TOKEN mit Path=/ und Header X-RJ-XSRF-TOKEN serverseitig validieren. Token während eines Refreshs stabil halten, da wartende Requests ihren Header behalten. Auch Login und Logout schützen.
+- GET /api/v1/auth/xsrf stellt das Token bereit. Lesbares Cookie RJ-XSRF-TOKEN mit Path=/ und Header X-RJ-XSRF-TOKEN serverseitig validieren. Token während eines Refreshs stabil halten, da wartende Requests ihren Header behalten. Auch Login und Logout schützen.
 - Nur geschützte API-Aufrufe lösen Refresh aus. 401 vor Seiteneffekten zurückgeben, fehlende Berechtigung als 403 melden. Schreibende Operationen gegen doppelte Ausführung absichern. Bei fehlgeschlagenem Refresh wird auch bei Netzfehlern lokal abgemeldet.
 - Web Locks serialisieren Auth-Aufrufe in unterstützten Browsern. BroadcastChannel verwirft bei Logout oder Kontowechsel den bisherigen lokalen Zustand. Die API muss parallele Zugriffe und Token-Rotation auch ohne diese Browserfunktionen absichern.
 - Beim Web-Hosting den Angular-Router auf index.html zurückführen und /api separat behandeln. Die CSP in src/index.html erlaubt lokale Skripte und blockiert Inline-Skripte, eval und fremde Skriptquellen. Inline-Stile bleiben für Angular und PrimeNG erlaubt. Serverseitig zusätzlich frame-ancestors 'none' per CSP-Header setzen. Keine unkontrollierten Dateien als Skripte unter derselben Origin ausliefern.

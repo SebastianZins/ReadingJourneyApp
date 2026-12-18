@@ -27,6 +27,11 @@ export interface Credentials {
   password: string;
   rememberMe: boolean;
 }
+export interface Registration {
+  name: string;
+  mail: string;
+  password: string;
+}
 
 @Injectable({ providedIn: "root" })
 export class AuthService {
@@ -63,7 +68,12 @@ export class AuthService {
     const epoch = this.epoch;
     this.state.set("initializing");
     try {
-      const result = await this.exclusive(() => this.post<Result>(API.check));
+      const result = await this.exclusive(async () => {
+        await firstValueFrom(
+          this.http.get<void>(API.xsrf, { timeout: SETTINGS.timeout }),
+        );
+        return this.post<Result>(API.check);
+      });
       if (epoch === this.epoch) this.apply(result);
     } catch (e) {
       if (epoch === this.epoch)
@@ -73,6 +83,9 @@ export class AuthService {
             : "unavailable",
         );
     }
+  }
+  register({ name, mail, password }: Registration) {
+    return this.post<void>(API.register, { name, mail, password });
   }
   login(data: Credentials) {
     return this.authenticate(API.login, data);

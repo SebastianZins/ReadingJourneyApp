@@ -1,11 +1,12 @@
 import { Component, inject, signal } from "@angular/core";
+import { Router, RouterLink } from "@angular/router";
 import { ReactiveFormsModule, FormBuilder, Validators } from "@angular/forms";
 import { ButtonModule } from "primeng/button";
 import { InputTextModule } from "primeng/inputtext";
 import { AuthService } from "../core/auth.service";
-import { SETTINGS } from "../app.constants";
+import { ROUTES, SETTINGS } from "../app.constants";
 @Component({
-  imports: [ReactiveFormsModule, ButtonModule, InputTextModule],
+  imports: [ReactiveFormsModule, ButtonModule, InputTextModule, RouterLink],
   template: ` <section>
     <small>READING JOURNEY</small>
     @if (auth.status() === "mfaRequired") {
@@ -35,8 +36,16 @@ import { SETTINGS } from "../app.constants";
         </button>
       </form>
     } @else {
-      <h1>Willkommen zurück</h1>
-      <p>Melde dich für deine Lesereise an.</p>
+      @if (registeredMail) {
+        <h1>Jetzt anmelden</h1>
+        <p role="status">
+          Melde dich mit deinem Passwort an. Falls du schon ein Konto hattest,
+          gilt dein bisheriges Passwort.
+        </p>
+      } @else {
+        <h1>Willkommen zurück</h1>
+        <p>Melde dich für deine Lesereise an.</p>
+      }
       <form [formGroup]="form" (ngSubmit)="login()">
         <label for="email">E-Mail</label>
         <input
@@ -62,15 +71,25 @@ import { SETTINGS } from "../app.constants";
           Anmelden
         </button>
       </form>
+      <p class="auth-link">
+        Noch kein Konto?
+        <a [routerLink]="['/', routes.register]">Registrieren</a>
+      </p>
     }
   </section>`,
 })
 export class Login {
+  readonly routes = ROUTES;
+  readonly registeredMail =
+    (
+      inject(Router).currentNavigation()?.extras.info as
+        { registeredMail?: string } | undefined
+    )?.registeredMail ?? "";
   readonly auth = inject(AuthService);
   private readonly fb = inject(FormBuilder).nonNullable;
   readonly busy = signal(false);
   readonly form = this.fb.group({
-    mail: ["", [Validators.required, Validators.email]],
+    mail: [this.registeredMail, [Validators.required, Validators.email]],
     password: ["", Validators.required],
     rememberMe: false,
   });
