@@ -1,15 +1,18 @@
-import { TestBed } from "@angular/core/testing";
-import { signal } from "@angular/core";
+import { AuthService } from "./core/services/auth/auth.service";
+import { vi, beforeEach, afterEach, it, expect } from "vitest";
+import { ThemeService } from "./core/services/theme.service";
+import { UserService } from "./core/services/user.service";
 import { provideRouter } from "@angular/router";
+import { APP_CONSTANTS } from "./app.constants";
+import { TestBed } from "@angular/core/testing";
+import { Login } from "./features/login/login";
 import { MessageService } from "primeng/api";
+import { Home } from "./features/home/home";
+import { signal } from "@angular/core";
 import { App } from "./app";
-import { Login } from "./features/login";
-import { Home } from "./features/home";
-import { AuthService } from "./core/auth.service";
-import { UserService } from "./core/user.service";
-import { ThemeService } from "./core/theme.service";
-import { SETTINGS } from "./app.constants";
+
 const status = signal("unauthenticated");
+
 const auth = {
   status,
   login: vi.fn(),
@@ -17,6 +20,7 @@ const auth = {
   cancelMfa: vi.fn(),
   logout: vi.fn(),
 };
+
 beforeEach(() => {
   status.set("unauthenticated");
   vi.clearAllMocks();
@@ -28,7 +32,9 @@ beforeEach(() => {
     ],
   });
 });
+
 afterEach(() => vi.unstubAllGlobals());
+
 it("renders the shell and switches themes", () => {
   vi.stubGlobal("localStorage", { setItem: vi.fn() });
   document.documentElement.classList.add("app-dark");
@@ -36,11 +42,15 @@ it("renders the shell and switches themes", () => {
   f.detectChanges();
   f.nativeElement.querySelector("button").click();
   expect(TestBed.inject(ThemeService).dark()).toBe(false);
-  expect(localStorage.setItem).toHaveBeenCalledWith(SETTINGS.theme, "light");
+  expect(localStorage.setItem).toHaveBeenCalledWith(
+    APP_CONSTANTS.SETTINGS.theme,
+    "light",
+  );
   status.set("unavailable");
   f.detectChanges();
   expect(f.nativeElement.textContent).toContain("Erneut versuchen");
 });
+
 it("validates credentials, prevents double submit and clears password", async () => {
   const f = TestBed.createComponent(Login);
   f.detectChanges();
@@ -52,6 +62,7 @@ it("validates credentials, prevents double submit and clears password", async ()
   expect(auth.login).toHaveBeenCalledExactlyOnceWith(data);
   expect(c.form.controls.password.value).toBe("");
 });
+
 it("only submits six digits and allows cancellation", async () => {
   status.set("mfaRequired");
   const f = TestBed.createComponent(Login);
@@ -67,6 +78,7 @@ it("only submits six digits and allows cancellation", async () => {
   await c.cancel();
   expect(auth.cancelMfa).toHaveBeenCalledOnce();
 });
+
 it("shows the signed-in user and dispatches logout", () => {
   TestBed.inject(UserService).set({
     id: "1",
@@ -80,6 +92,7 @@ it("shows the signed-in user and dispatches logout", () => {
   f.nativeElement.querySelector("button").click();
   expect(auth.logout).toHaveBeenCalledOnce();
 });
+
 it("links to all signed-in pages and toggles the sidebar", () => {
   status.set("authenticated");
   vi.stubGlobal("matchMedia", () => ({

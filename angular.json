@@ -43,15 +43,16 @@
               }
             },
             "homeserver": {
-              "baseHref": "/readingJourney/app/",
-              "fileReplacements": [
-                {
-                  "replace": "src/app/api-prefix.ts",
-                  "with": "src/app/api-prefix.homeserver.ts"
-                }
-              ]
+              "baseHref": "/readingJourney/app/"
             },
             "development": {
+              "index": { "input": "src/index.development.html", "output": "index.html" },
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.development.ts"
+                }
+              ],
               "optimization": false,
               "sourceMap": true
             }
@@ -61,8 +62,7 @@
         "serve": {
           "builder": "@angular/build:dev-server",
           "options": {
-            "buildTarget": "ReadingJourneyApp:build:development",
-            "proxyConfig": "proxy.conf.json"
+            "buildTarget": "ReadingJourneyApp:build:development"
           }
         },
         "test": {

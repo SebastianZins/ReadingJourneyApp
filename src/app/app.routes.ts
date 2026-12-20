@@ -1,37 +1,61 @@
-import { Placeholder, Settings } from "./features/pages";
+import { Placeholder } from "./features/placeholder/placeholder";
+import { Settings } from "./features/settings/settings";
+import { guestGuard } from "./core/guards/guest.guard";
+import { authGuard } from "./core/guards/auth.guard";
+import { APP_CONSTANTS } from "./app.constants";
 import { Routes } from "@angular/router";
-import { ROUTES } from "./app.constants";
-import { authGuard, guestGuard } from "./core/guards";
+
 export const routes: Routes = [
   {
-    path: ROUTES.register,
+    path: APP_CONSTANTS.ROUTES.register,
     canActivate: [guestGuard],
-    loadComponent: () => import("./features/register").then((m) => m.Register),
+    loadComponent: () =>
+      import("./features/registration/registration").then((m) => m.Register),
   },
   {
-    path: ROUTES.login,
+    path: APP_CONSTANTS.ROUTES.login,
     canActivate: [guestGuard],
-    loadComponent: () => import("./features/login").then((m) => m.Login),
+    loadComponent: () => import("./features/login/login").then((m) => m.Login),
   },
   {
-    path: ROUTES.home,
+    path: APP_CONSTANTS.ROUTES.home,
     canActivate: [authGuard],
-    loadComponent: () => import("./features/home").then((m) => m.Home),
+    loadComponent: () => import("./features/home/home").then((m) => m.Home),
   },
-  ...[
-    [ROUTES.library, "Bibliothek", "Hier findest du bald deine Bücher."],
-    [ROUTES.read, "Lesen", "Hier kannst du bald deine Lesesitzungen starten."],
-    [
-      ROUTES.statistics,
-      "Statistik",
-      "Hier siehst du bald deinen Lesefortschritt.",
-    ],
-  ].map(([path, title, description]) => ({
-    path,
-    data: { title, description },
+  {
+    path: APP_CONSTANTS.ROUTES.library,
+    data: {
+      title: "Bibliothek",
+      description: "Hier findest du bald deine Bücher.",
+    },
     canActivate: [authGuard],
     component: Placeholder,
-  })),
-  { path: ROUTES.settings, canActivate: [authGuard], component: Settings },
-  { path: ROUTES.fallback, redirectTo: ROUTES.home },
+  },
+  {
+    path: APP_CONSTANTS.ROUTES.read,
+    data: {
+      title: "Lesen",
+      description: "Hier kannst du bald deine Lesesitzungen starten.",
+    },
+    canActivate: [authGuard],
+    component: Placeholder,
+  },
+  {
+    path: APP_CONSTANTS.ROUTES.statistics,
+    data: {
+      title: "Statistik",
+      description: "Hier siehst du bald deinen Lesefortschritt.",
+    },
+    canActivate: [authGuard],
+    component: Placeholder,
+  },
+  {
+    path: APP_CONSTANTS.ROUTES.settings,
+    canActivate: [authGuard],
+    component: Settings,
+  },
+  {
+    path: APP_CONSTANTS.ROUTES.fallback,
+    redirectTo: APP_CONSTANTS.ROUTES.home,
+  },
 ];

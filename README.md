@@ -1,8 +1,10 @@
 # ReadingJourneyApp
+
 ## Entwicklung
 
 Im Verzeichnis App mit Node 26 zuerst `npm ci`, dann `npm start` ausführen.
-Der Entwicklungsproxy leitet /api an http://localhost:5000 weiter.
+`npm start` verwendet `development`. Die App unter `http://localhost:4200` ruft die API direkt unter `http://localhost:5000/api/v1/` auf.
+`npm run build` verwendet `production`. Der API-Origin ist leer und `/readingJourney/api/v1/` wird relativ zum Origin der App aufgerufen.
 Ohne API bleibt die Anmeldung mit einem Hinweis sichtbar. Es gibt keinen Demo-Zugang.
 Die HTTP-Testantworten existieren nur in den Spec-Dateien.
 
@@ -18,23 +20,31 @@ Siehe [PrimeUI Community License](https://primeui.dev/licenses/community).
 
 ## API-Vertrag
 
-Vor dem ersten POST ruft Angular GET /api/v1/auth/xsrf auf. Alle folgenden Endpunkte erwarten POST unter /api/v1/auth/. Anfragen ohne Parameter senden {}.
+Vor dem ersten POST ruft Angular GET `auth/xsrf` unter dem API-Basispfad auf. Alle folgenden Auth-Endpunkte erwarten POST. Anfragen ohne Parameter senden `{}`.
 User enthält id, name, mail (Strings) und mfaActive (Boolean).
 
-| Pfad | Eingabe | Erfolg |
-| --- | --- | --- |
-| check | {} | status authenticated mit user oder unauthenticated, alternativ 401 bei fehlender Sitzung |
-| register | name, mail, password | 204, anschließend regulär anmelden |
-| login | mail, password, rememberMe | status authenticated mit user oder mfaRequired |
-| mfa/verify | code als sechsstelliger String | status authenticated mit user |
-| mfa/cancel | {} | 204, nur die offene Challenge verwerfen |
-| refresh | {} | 204 und neue Cookies |
-| logout | {} | 204, Sitzung widerrufen und Cookies löschen |
+| Pfad       | Eingabe                        | Erfolg                                                                                   |
+| ---------- | ------------------------------ | ---------------------------------------------------------------------------------------- |
+| check      | {}                             | status authenticated mit user oder unauthenticated, alternativ 401 bei fehlender Sitzung |
+| register   | name, mail, password           | 204, anschließend regulär anmelden                                                       |
+| login      | mail, password, rememberMe     | status authenticated mit user oder mfaRequired                                           |
+| mfa/verify | code als sechsstelliger String | status authenticated mit user                                                            |
+| mfa/cancel | {}                             | 204, nur die offene Challenge verwerfen                                                  |
+| refresh    | {}                             | 204 und neue Cookies                                                                     |
+| logout     | {}                             | 204, Sitzung widerrufen und Cookies löschen                                              |
 
 Beispiel für einen vollständigen Login
 
 ```json
-{"status":"authenticated","user":{"id":"123","name":"Alex","mail":"alex@example.org","mfaActive":true}}
+{
+  "status": "authenticated",
+  "user": {
+    "id": "123",
+    "name": "Alex",
+    "mail": "alex@example.org",
+    "mfaActive": true
+  }
+}
 ```
 
 - Der Server setzt JWT und rotierendes Refresh-Token als Secure HttpOnly Cookies mit passendem SameSite und Pfad. Bei MFA bis zur Bestätigung nur die kurzlebige Challenge ausstellen. Remember Me serverseitig an die Challenge binden.

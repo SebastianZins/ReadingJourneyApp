@@ -1,0 +1,39 @@
+<nav class="navigation-wrapper" aria-label="Hauptnavigation">
+	<div class="brand" title="ReadingJourney">
+		<svg viewBox="0 0 24 24" aria-hidden="true">
+			<path
+				d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15M17 3v9l2-2 2 2V3"
+			/>
+		</svg>
+		<span>ReadingJourney</span>
+	</div>
+	@for (item of items; track item.path) {
+		<a
+			[routerLink]="['/', item.path]"
+			routerLinkActive="active"
+			ariaCurrentWhenActive="page"
+			[class.settings]="item.path === settings"
+			[attr.aria-label]="item.label"
+			[title]="item.label"
+		>
+			<svg viewBox="0 0 24 24" aria-hidden="true">
+				<path [attr.d]="item.icon" />
+			</svg>
+			<span>{{ item.label }}</span>
+		</a>
+	}
+	<button
+		type="button"
+		[attr.aria-expanded]="expanded()"
+		[title]="expanded() ? 'Navigation minimieren' : 'Navigation erweitern'"
+		[attr.aria-label]="
+			expanded() ? 'Navigation minimieren' : 'Navigation erweitern'
+		"
+		(click)="expanded.set(!expanded())"
+	>
+		<svg viewBox="0 0 24 24" aria-hidden="true">
+			<path d="M14 6l-6 6 6 6" />
+		</svg>
+		<span>Minimieren</span>
+	</button>
+</nav>

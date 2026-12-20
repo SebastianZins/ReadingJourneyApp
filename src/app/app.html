@@ -1,0 +1,20 @@
+<p-toast />
+@if (auth.status() === "authenticated") {
+	<app-navigation />
+} @else {
+	<header>
+		<strong><span>◫</span> ReadingJourney</strong>
+		<button pButton severity="secondary" [text]="true" (click)="theme.toggle()">
+			{{ theme.dark() ? "☀ Hell" : "☾ Dunkel" }}
+		</button>
+	</header>
+}
+<main>
+	@if (auth.status() === "unavailable") {
+		<aside role="alert">
+			Server nicht erreichbar.
+			<button pButton (click)="reload()">Erneut versuchen</button>
+		</aside>
+	}
+	<router-outlet />
+</main>
