@@ -35,7 +35,10 @@ beforeEach(() => {
   });
 });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  document.documentElement.classList.remove("app-dark");
+});
 
 it("renders the shell and switches themes", () => {
   vi.stubGlobal("localStorage", { setItem: vi.fn() });
@@ -50,7 +53,9 @@ it("renders the shell and switches themes", () => {
   );
   status.set("unavailable");
   f.detectChanges();
-  expect(f.nativeElement.textContent).toContain("Erneut versuchen");
+  expect(f.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
+    "Erneut versuchen",
+  );
 });
 
 it("shows the busy overlay until every subscribed observable has settled", () => {
@@ -65,12 +70,15 @@ it("shows the busy overlay until every subscribed observable has settled", () =>
     );
 
   fixture.detectChanges();
+  const main: HTMLElement = fixture.nativeElement.querySelector("main");
   expect(overlay()).toBeNull();
+  expect(main.getAttribute("aria-busy")).toBe("false");
 
   pending.subscribe();
   const cancelled = busyIcon.track(second).subscribe();
   fixture.detectChanges();
   expect(overlay()).not.toBeNull();
+  expect(main.getAttribute("aria-busy")).toBe("true");
 
   first.complete();
   fixture.detectChanges();
@@ -83,6 +91,7 @@ it("shows the busy overlay until every subscribed observable has settled", () =>
   cancelled.unsubscribe();
   fixture.detectChanges();
   expect(overlay()).toBeNull();
+  expect(main.getAttribute("aria-busy")).toBe("false");
 });
 
 it("validates credentials, prevents double submit and clears password", async () => {
@@ -155,12 +164,15 @@ it("links to all signed-in pages and toggles the sidebar", () => {
   )!;
   expect(toggle.classList.contains("p-button-sm")).toBe(true);
   expect(logout.classList.contains("p-button-sm")).toBe(true);
+  expect(toggle.getAttribute("aria-expanded")).toBe("true");
   toggle.click();
   f.detectChanges();
   expect(nav.classList.contains("compact")).toBe(true);
+  expect(toggle.getAttribute("aria-expanded")).toBe("false");
   toggle.click();
   f.detectChanges();
   expect(nav.classList.contains("compact")).toBe(false);
+  expect(toggle.getAttribute("aria-expanded")).toBe("true");
   logout.click();
   expect(auth.logout).toHaveBeenCalledOnce();
 });

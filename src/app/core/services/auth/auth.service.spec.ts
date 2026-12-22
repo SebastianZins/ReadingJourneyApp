@@ -16,18 +16,19 @@ import {
   Router,
 } from "@angular/router";
 import {
-  authInterceptor,
   developmentApiInterceptor,
   errorInterceptor,
+  authInterceptor,
 } from "../../interceptors/interceptors";
 import { environment } from "../../../../environments/environment";
+import { IBookSearchQuery } from "../../models/book/bookSearchQuery.model";
 import { beforeEach, vi, afterEach, it, expect } from "vitest";
-import { authGuard } from "../../guards/auth.guard";
-import { guestGuard } from "../../guards/guest.guard";
-import { APP_CONSTANTS } from "../../../app.constants";
-import { UserService } from "../user.service";
 import { BookSearchService } from "../bookSearch.service";
+import { APP_CONSTANTS } from "../../../app.constants";
+import { guestGuard } from "../../guards/guest.guard";
 import { BusyIconService } from "../busyIcon.service";
+import { authGuard } from "../../guards/auth.guard";
+import { UserService } from "../user.service";
 import { MessageService } from "primeng/api";
 import { AuthService } from "./auth.service";
 import { firstValueFrom } from "rxjs";
@@ -183,7 +184,8 @@ it("logs in directly and clears user on logout", async () => {
   expect(TestBed.inject(UserService).currentUser()).toBeNull();
 });
 
-const get = (id: number) => firstValueFrom(client.get(APP_CONSTANTS.API_BASE + id));
+const get = (id: number) =>
+  firstValueFrom(client.get(APP_CONSTANTS.API_BASE + id));
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -191,7 +193,7 @@ it("refreshes the session and retries the book search after a 401", async () => 
   await start();
   const busyIcon = TestBed.inject(BusyIconService);
   const toast = vi.spyOn(TestBed.inject(MessageService), "add");
-  const query = { title: "Dune" };
+  const query: IBookSearchQuery = { page: 0, title: "Dune" };
   const result = { totalCount: 0, items: [] };
   const search = firstValueFrom(
     TestBed.inject(BookSearchService).searchForBooks(query),
@@ -199,14 +201,22 @@ it("refreshes the session and retries the book search after a 401", async () => 
   const outcome = expect(search).resolves.toEqual(result);
   expect(busyIcon.isBusy()).toBe(true);
 
+  const initial = http.expectOne({
+    method: "POST",
+    url: APP_CONSTANTS.API.search,
+  });
+  expect(initial.request.body).toEqual(query);
+  initial.flush(null, denied);
   http
-    .expectOne({ method: "POST", url: APP_CONSTANTS.API.search })
-    .flush(null, denied);
-  http.expectOne({ method: "POST", url: APP_CONSTANTS.API.refresh }).flush(null);
+    .expectOne({ method: "POST", url: APP_CONSTANTS.API.refresh })
+    .flush(null);
   await tick();
   expect(busyIcon.isBusy()).toBe(true);
 
-  const retry = http.expectOne({ method: "POST", url: APP_CONSTANTS.API.search });
+  const retry = http.expectOne({
+    method: "POST",
+    url: APP_CONSTANTS.API.search,
+  });
   expect(retry.request.body).toEqual(query);
   retry.flush(result);
   await outcome;
@@ -219,7 +229,10 @@ it("shares refresh, retries FIFO and skips cancelled requests", async () => {
   const all = [get(1), get(2)];
   http.expectOne(APP_CONSTANTS.API_BASE + "1").flush(null, denied);
   http.expectOne(APP_CONSTANTS.API_BASE + "2").flush(null, denied);
-  client.get(APP_CONSTANTS.API_BASE + "cancelled").subscribe().unsubscribe();
+  client
+    .get(APP_CONSTANTS.API_BASE + "cancelled")
+    .subscribe()
+    .unsubscribe();
   all.push(get(3));
   http.expectNone(APP_CONSTANTS.API_BASE + "3");
   http.expectOne(APP_CONSTANTS.API.refresh).flush(null);

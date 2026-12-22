@@ -35,7 +35,7 @@ it("renders newly loaded books as soon as the next page arrives", async () => {
   const firstPage = { totalCount: 2, items: [firstBook] };
   const nextPage = new Subject<IBookSearchResult>();
   const searchForBooks = vi
-    .fn()
+    .fn<BookSearchService["searchForBooks"]>()
     .mockReturnValueOnce(of(firstPage))
     .mockReturnValueOnce(nextPage);
   TestBed.configureTestingModule({
@@ -49,17 +49,44 @@ it("renders newly loaded books as soon as the next page arrives", async () => {
       (heading) => heading.textContent,
     );
 
-  fixture.componentInstance.searchQuery = "Buch";
-  fixture.componentInstance.onSearch();
   await fixture.whenStable();
+  const input = element.querySelector<HTMLInputElement>(".search-bar input")!;
+  const searchButton = element.querySelector<HTMLButtonElement>(
+    ".search-bar button",
+  )!;
+  expect(searchButton.disabled).toBe(true);
+
+  input.value = "Buch";
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  await fixture.whenStable();
+  searchButton.click();
+  await fixture.whenStable();
+  const firstQuery = {
+    page: 0,
+    language: "de",
+    search: "Buch",
+    title: "",
+    author: "",
+    publisher: "",
+    subject: "",
+    isbn: "",
+    issn: undefined,
+    negateTitle: false,
+    negateAuthor: false,
+    negatePublisher: false,
+    negateSubject: false,
+  };
+  expect(searchForBooks).toHaveBeenCalledExactlyOnceWith(firstQuery);
   expect(renderedTitles()).toEqual(["Erstes Buch"]);
 
   const loadMoreButton = element.querySelector<HTMLButtonElement>(
     ".load-more-button-wrapper button",
   );
-  expect(loadMoreButton).not.toBeNull();
-  loadMoreButton?.click();
+  loadMoreButton!.click();
   await fixture.whenStable();
+  expect(searchForBooks).toHaveBeenCalledTimes(2);
+  expect(searchForBooks).toHaveBeenLastCalledWith({ ...firstQuery, page: 1 });
+  expect(renderedTitles()).toEqual(["Erstes Buch"]);
   nextPage.next({ totalCount: 2, items: [firstBook, nextBook, nextBook] });
   nextPage.complete();
   await fixture.whenStable();
