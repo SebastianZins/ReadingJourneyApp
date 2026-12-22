@@ -26,6 +26,8 @@ import { authGuard } from "../../guards/auth.guard";
 import { guestGuard } from "../../guards/guest.guard";
 import { APP_CONSTANTS } from "../../../app.constants";
 import { UserService } from "../user.service";
+import { BookSearchService } from "../bookSearch.service";
+import { BusyIconService } from "../busyIcon.service";
 import { MessageService } from "primeng/api";
 import { AuthService } from "./auth.service";
 import { firstValueFrom } from "rxjs";
@@ -94,6 +96,22 @@ it("guards both routes and restores the profile once", async () => {
   expect(guard(guestGuard).toString()).toBe("/home");
 });
 
+it("keeps the app busy and waits for the restored session before authorizing a route", async () => {
+  const busyIcon = TestBed.inject(BusyIconService);
+  const init = auth.initialize();
+  const routeAccess = expect(guard(authGuard)).resolves.toBe(true);
+
+  expect(busyIcon.isBusy()).toBe(true);
+  http.expectOne(APP_CONSTANTS.API.xsrf).flush(null);
+  expect(busyIcon.isBusy()).toBe(true);
+  await Promise.resolve();
+  http.expectOne(APP_CONSTANTS.API.check).flush(success);
+
+  await init;
+  await routeAccess;
+  expect(busyIcon.isBusy()).toBe(false);
+});
+
 it.each([
   [401, "unauthenticated"],
   [503, "unavailable"],
@@ -141,13 +159,16 @@ it("cancels the challenge only", async () => {
 
 it("adds XSRF to login and reports failures without refresh", async () => {
   document.cookie = APP_CONSTANTS.SETTINGS.xsrf + "=csrf; path=/";
+  const busyIcon = TestBed.inject(BusyIconService);
   const toast = vi.spyOn(TestBed.inject(MessageService), "add");
   const p = auth.login(credentials);
+  expect(busyIcon.isBusy()).toBe(true);
   const req = http.expectOne(APP_CONSTANTS.API.login);
   expect(req.request.headers.get(APP_CONSTANTS.SETTINGS.header)).toBe("csrf");
   expect(req.request.withCredentials).toBe(Boolean(environment.apiOrigin));
   req.flush(null, denied);
   await expect(p).rejects.toBeDefined();
+  expect(busyIcon.isBusy()).toBe(false);
   expect(toast).toHaveBeenCalledOnce();
 });
 
@@ -165,6 +186,33 @@ it("logs in directly and clears user on logout", async () => {
 const get = (id: number) => firstValueFrom(client.get(APP_CONSTANTS.API_BASE + id));
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+it("refreshes the session and retries the book search after a 401", async () => {
+  await start();
+  const busyIcon = TestBed.inject(BusyIconService);
+  const toast = vi.spyOn(TestBed.inject(MessageService), "add");
+  const query = { title: "Dune" };
+  const result = { totalCount: 0, items: [] };
+  const search = firstValueFrom(
+    TestBed.inject(BookSearchService).searchForBooks(query),
+  );
+  const outcome = expect(search).resolves.toEqual(result);
+  expect(busyIcon.isBusy()).toBe(true);
+
+  http
+    .expectOne({ method: "POST", url: APP_CONSTANTS.API.search })
+    .flush(null, denied);
+  http.expectOne({ method: "POST", url: APP_CONSTANTS.API.refresh }).flush(null);
+  await tick();
+  expect(busyIcon.isBusy()).toBe(true);
+
+  const retry = http.expectOne({ method: "POST", url: APP_CONSTANTS.API.search });
+  expect(retry.request.body).toEqual(query);
+  retry.flush(result);
+  await outcome;
+  expect(busyIcon.isBusy()).toBe(false);
+  expect(toast).not.toHaveBeenCalled();
+});
 
 it("shares refresh, retries FIFO and skips cancelled requests", async () => {
   await start();

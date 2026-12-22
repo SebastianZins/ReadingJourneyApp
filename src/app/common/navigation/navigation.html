@@ -7,11 +7,35 @@
 		</svg>
 		<span>ReadingJourney</span>
 	</div>
+	<button
+		pButton
+		severity="secondary"
+		variant="text"
+		type="button"
+		size="small"
+		class="nav-action minimize-btn"
+		[attr.aria-expanded]="expanded()"
+		[title]="expanded() ? 'Navigation minimieren' : 'Navigation erweitern'"
+		[attr.aria-label]="
+			expanded() ? 'Navigation minimieren' : 'Navigation erweitern'
+		"
+		(click)="expanded.set(!expanded())"
+	>
+		<svg viewBox="0 0 24 24" aria-hidden="true">
+			<path d="M14 6l-6 6 6 6" />
+		</svg>
+		<span>{{ expanded() ? "Minimieren" : "Erweitern" }}</span>
+	</button>
 	@for (item of items; track item.path) {
 		<a
+			pButton
+			class="nav-link"
 			[routerLink]="['/', item.path]"
 			routerLinkActive="active"
+			#route="routerLinkActive"
 			ariaCurrentWhenActive="page"
+			[severity]="route.isActive ? 'primary' : 'secondary'"
+			[text]="!route.isActive"
 			[class.settings]="item.path === settings"
 			[attr.aria-label]="item.label"
 			[title]="item.label"
@@ -23,17 +47,17 @@
 		</a>
 	}
 	<button
+		pButton
 		type="button"
-		[attr.aria-expanded]="expanded()"
-		[title]="expanded() ? 'Navigation minimieren' : 'Navigation erweitern'"
-		[attr.aria-label]="
-			expanded() ? 'Navigation minimieren' : 'Navigation erweitern'
-		"
-		(click)="expanded.set(!expanded())"
+		variant="text"
+		class="nav-action"
+		severity="secondary"
+		title="Ausloggen"
+		aria-label="Ausloggen"
+		(click)="logout()"
+		size="small"
 	>
-		<svg viewBox="0 0 24 24" aria-hidden="true">
-			<path d="M14 6l-6 6 6 6" />
-		</svg>
-		<span>Minimieren</span>
+		<svg data-p-icon="sign-out" aria-hidden="true"></svg>
+		<span>Ausloggen</span>
 	</button>
 </nav>

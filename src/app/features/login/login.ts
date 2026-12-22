@@ -9,6 +9,7 @@ import { ButtonModule } from "primeng/button";
 @Component({
   imports: [ReactiveFormsModule, ButtonModule, InputTextModule, RouterLink],
   templateUrl: "./login.html",
+  styleUrl: "./login.scss",
 })
 export class Login {
   readonly routes = APP_CONSTANTS.ROUTES;

@@ -1,21 +1,30 @@
 import { Component, inject, signal, DestroyRef } from "@angular/core";
+import { AuthService } from "../../core/services/auth/auth.service";
 import { RouterLink, RouterLinkActive } from "@angular/router";
+import { SignOut } from "@primeicons/angular/sign-out";
 import { APP_CONSTANTS } from "../../app.constants";
+import { ButtonModule } from "primeng/button";
 
 @Component({
   selector: "app-navigation",
-  imports: [RouterLink, RouterLinkActive],
+  imports: [RouterLink, RouterLinkActive, SignOut, ButtonModule],
   styleUrl: "./navigation.scss",
   host: { "[class.compact]": "!expanded()" },
   templateUrl: "./navigation.html",
 })
 export class Navigation {
+  private readonly auth = inject(AuthService);
   readonly settings = APP_CONSTANTS.ROUTES.settings;
   readonly items = [
     {
       path: APP_CONSTANTS.ROUTES.home,
       label: "Home",
       icon: "M3 10l9-8 9 8v11h-6v-7H9v7H3z",
+    },
+    {
+      path: APP_CONSTANTS.ROUTES.search,
+      label: "Suche",
+      icon: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0zM15 15l6 6",
     },
     {
       path: APP_CONSTANTS.ROUTES.library,
@@ -49,5 +58,9 @@ export class Navigation {
     inject(DestroyRef).onDestroy(() =>
       this.wide.removeEventListener("change", resize),
     );
+  }
+
+  public logout(): void {
+    void this.auth.logout();
   }
 }

@@ -1,51 +1,62 @@
 import { environment } from "../environments/environment";
 
 export class APP_CONSTANTS {
-	public static readonly API_PREFIX = `${environment.apiOrigin}${environment.apiPath}`;
+  public static readonly API_PREFIX = `${environment.apiOrigin}${environment.apiPath}`;
 
-	public static readonly ROUTES = {
-		home: "home",
-		library: "library",
-		read: "read",
-		statistics: "statistics",
-		settings: "settings",
-		login: "login",
-		register: "register",
-		root: "",
-		fallback: "**",
-	};
+  public static readonly ROUTES = {
+    home: "home",
+    library: "library",
+    read: "read",
+    statistics: "statistics",
+    search: "search",
+    settings: "settings",
+    login: "login",
+    register: "register",
+    root: "",
+    fallback: "**",
+  };
 
-	public static readonly API_VERSION = "v1";
+  public static readonly API_VERSION = "v1";
 
-	public static readonly API_BASE = `${this.API_PREFIX}/${this.API_VERSION}/`;
+  public static readonly API_BASE = `${this.API_PREFIX}/${this.API_VERSION}/`;
 
-	public static readonly API = {
-		base: this.API_BASE,
-		xsrf: this.API_BASE + "auth/xsrf",
-		check: this.API_BASE + "auth/check",
-		login: this.API_BASE + "auth/login",
-		register: this.API_BASE + "auth/register",
-		verify: this.API_BASE + "auth/mfa/verify",
-		cancel: this.API_BASE + "auth/mfa/cancel",
-		logout: this.API_BASE + "auth/logout",
-		refresh: this.API_BASE + "auth/refresh",
-	};
+  public static readonly API = {
+    base: this.API_BASE,
+    xsrf: this.API_BASE + "auth/xsrf",
+    check: this.API_BASE + "auth/check",
+    login: this.API_BASE + "auth/login",
+    register: this.API_BASE + "auth/register",
+    verify: this.API_BASE + "auth/mfa/verify",
+    cancel: this.API_BASE + "auth/mfa/cancel",
+    logout: this.API_BASE + "auth/logout",
+    refresh: this.API_BASE + "auth/refresh",
+    search: this.API_BASE + "search",
+  };
 
-	public static readonly AUTH_PATHS = new Set<string>(Object.values(this.API));
+  public static readonly AUTH_PATHS = new Set<string>([
+    this.API.xsrf,
+    this.API.check,
+    this.API.login,
+    this.API.register,
+    this.API.verify,
+    this.API.cancel,
+    this.API.logout,
+    this.API.refresh,
+  ]);
 
-	public static readonly SETTINGS = {
-		theme: "rj-theme",
-		channel: "rj-session",
-		lock: "rj-session-lock",
-		timeout: 15000,
-		mfa: /^\d{6}$/,
-		registration: {
-			nameMax: 80,
-			passwordMin: 15,
-			passwordMax: 256,
-			nonBlank: /\S/,
-		},
-		xsrf: "RJ-XSRF-TOKEN",
-		header: "X-RJ-XSRF-TOKEN",
-	};
+  public static readonly SETTINGS = {
+    theme: "rj-theme",
+    channel: "rj-session",
+    lock: "rj-session-lock",
+    timeout: 15000,
+    mfa: /^\d{6}$/,
+    registration: {
+      nameMax: 80,
+      passwordMin: 15,
+      passwordMax: 256,
+      nonBlank: /\S/,
+    },
+    xsrf: "RJ-XSRF-TOKEN",
+    header: "X-RJ-XSRF-TOKEN",
+  };
 }

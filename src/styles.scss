@@ -1,4 +1,7 @@
 @use "theme";
+@use "./app/core/styles/sections";
+@use "./app/core/styles/card";
+@use "./app/core/styles/labelAndInput";
 @import "@fontsource-variable/roboto/index.css";
 
 button,
@@ -7,55 +10,69 @@ select,
 textarea {
   font-family: inherit;
 }
+
 * {
   box-sizing: border-box;
 }
+
 body {
   margin: 0;
   background: var(--background);
   color: var(--ink);
   font:
-    1rem/1.5 "Roboto Variable",
+    1rem/1 "Roboto Variable",
     sans-serif;
 }
+
 app-root {
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
   padding: env(safe-area-inset-top) env(safe-area-inset-right)
     env(safe-area-inset-bottom) env(safe-area-inset-left);
+
+  > main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    padding: 1rem 0 8vh;
+
+    > router-outlet + * {
+      align-items: center;
+      display: flex;
+      flex: 1 0 auto;
+      flex-direction: column;
+      justify-content: center;
+      gap: 1rem;
+    }
+  }
+
+  &:has(> app-navigation) {
+    flex-direction: row;
+
+    > main {
+      padding: 1rem;
+    }
+
+    @media (orientation: portrait), (width < 36rem) {
+      flex-direction: column;
+      padding-top: 0;
+
+      > main {
+        padding-bottom: 6rem;
+      }
+    }
+  }
 }
-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 1rem 5vw;
-}
-header span {
-  font-size: 1.55rem;
-  color: var(--primary);
-  vertical-align: middle;
-}
-main {
-  flex: 1;
-  display: grid;
-  place-content: center;
-  padding: 1rem 0 8vh;
-}
-section {
-  width: min(26rem, 92vw);
-  background: var(--surface);
-  padding: clamp(1.4rem, 5vw, 2.4rem);
-  border-radius: 1.4rem;
-  border: 1px solid var(--border);
-  box-shadow: 0 12px 45px #160d050a;
-}
+
 small {
   font-weight: 700;
   letter-spacing: 0.14em;
   color: var(--muted);
   font-size: 0.7rem;
 }
+
 h1 {
   font:
     normal 2rem/1.16 "Roboto Variable",
@@ -63,82 +80,60 @@ h1 {
   margin: 0.7rem 0;
   overflow-wrap: anywhere;
 }
+
+h2 {
+  font:
+    normal 1.5rem/1.16 "Roboto Variable",
+    sans-serif;
+  margin: 0.7rem 0;
+  overflow-wrap: anywhere;
+}
+
+h3 {
+  font:
+    normal 1rem/1.16 "Roboto Variable",
+    sans-serif;
+  margin: 0.7rem 0;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+}
+
 p {
   color: var(--muted);
   margin: 0 0 1.5rem;
 }
+
 form {
   display: grid;
   gap: 0.55rem;
 }
-label {
-  font-size: 0.9rem;
-  font-weight: 550;
+
+label,
+.p-label {
+  font-size: 0.75rem !important;
 }
+
 form input.p-inputtext {
   width: 100%;
   margin-bottom: 0.55rem;
-  background: var(--background);
-  color: var(--ink);
-  border-color: var(--border);
   padding: 0.75rem;
 }
-form input.p-inputtext:focus {
-  border-color: var(--primary);
-}
-.remember {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  margin: 0.25rem 0 1rem;
-}
-input[type="checkbox"] {
+
+input[type="checkbox"]:not(.p-checkbox-input) {
   margin: 0;
   accent-color: var(--primary);
   width: 1.1rem;
   height: 1.1rem;
 }
+
 form button {
   min-height: 2.9rem;
 }
+
 body .p-toast {
   max-width: calc(100vw - 2.5rem);
 }
-aside {
-  max-width: min(26rem, 92vw);
-  text-align: center;
-  margin-bottom: 1rem;
-}
+
 aside button {
   margin: 0.5rem;
-}
-.auth-link {
-  margin: 1.25rem 0 0;
-  text-align: center;
-  font-size: 0.925rem;
-}
-.auth-link a {
-  color: var(--ink);
-  font-weight: 600;
-  text-decoration-color: var(--primary);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.25em;
-}
-app-root:has(app-navigation) {
-  flex-direction: row;
-  main {
-    min-width: 0;
-    grid-template-columns: minmax(0, 26rem);
-    padding: 1rem;
-  }
-  section {
-    width: 100%;
-  }
-  @media (orientation: portrait), (width < 36rem) {
-    flex-direction: column;
-    padding-top: 0;
-    main {
-      padding-bottom: 6rem;
-    }
-  }
 }

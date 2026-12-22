@@ -1,0 +1,63 @@
+.page-content-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.search-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.search-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+
+  input {
+    flex: 1;
+    max-width: 400px;
+    min-width: 250px;
+  }
+}
+
+p-inputicon > input {
+  width: 100%;
+}
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+}
+
+.label-and-checkbox > label {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.clear-icon {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 1rem;
+  transition: color 0.2s ease-in-out;
+
+  &:hover {
+    color: var(--primary);
+  }
+}
+
+.search-list {
+  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 350px));
+  gap: 0.5rem;
+}
+
+.load-more-button-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

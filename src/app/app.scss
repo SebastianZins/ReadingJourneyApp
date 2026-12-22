@@ -1,0 +1,72 @@
+.busy-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: grid;
+  place-items: center;
+  background: rgb(64 64 64 / 35%);
+}
+
+.busy-spinner {
+  width: 3.5rem;
+  height: 3.5rem;
+  border: 0.3rem solid var(--background);
+  border-top-color: var(--primary-ink);
+  border-radius: 50%;
+  animation: busy-spin 0.8s linear infinite;
+}
+
+@keyframes busy-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .busy-spinner {
+    animation: none;
+  }
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 5vw;
+
+  span {
+    font-size: 1.55rem;
+    color: var(--primary);
+    vertical-align: middle;
+  }
+
+  strong {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .app-icon {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    background: var(--primary);
+    color: var(--contrast);
+    padding: 0.32rem;
+    border-radius: 0.55rem;
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .unreachable-info {
+    flex: 1;
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    padding: 0 0.5rem;
+  }
+}

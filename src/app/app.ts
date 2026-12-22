@@ -1,3 +1,4 @@
+import { BusyIconService } from "./core/services/busyIcon.service";
 import { AuthService } from "./core/services/auth/auth.service";
 import { ThemeService } from "./core/services/theme.service";
 import { Navigation } from "./common/navigation/navigation";
@@ -10,9 +11,11 @@ import { ToastModule } from "primeng/toast";
   selector: "app-root",
   imports: [Navigation, RouterOutlet, ToastModule, ButtonModule],
   templateUrl: "./app.html",
+  styleUrl: "./app.scss",
 })
 export class App {
   readonly auth = inject(AuthService);
+  readonly isBusy = inject(BusyIconService).isBusy;
   readonly theme = inject(ThemeService);
   reload() {
     location.reload();

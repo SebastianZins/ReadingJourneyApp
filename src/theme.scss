@@ -8,6 +8,8 @@
   --primary: #96bff3;
   --hover: #80afea;
   --contrast: #112b4d;
+  --primary-ink: #315d8c;
+  --field-background: #fffefa;
 }
 
 :root.app-dark {
@@ -20,4 +22,107 @@
   --primary: #ffa563;
   --hover: #ffb77f;
   --contrast: #341b0d;
+  --primary-ink: var(--primary);
+  --field-background: #3b3530;
+}
+
+// Keep app tokens ahead of the preset rules PrimeNG injects at runtime.
+:root:root {
+  --primary-soft: color-mix(in srgb, var(--primary) 16%, transparent);
+  --primary-soft-active: color-mix(in srgb, var(--primary) 28%, transparent);
+  --secondary: color-mix(in srgb, var(--ink) 8%, var(--surface));
+  --secondary-hover: color-mix(in srgb, var(--ink) 14%, var(--surface));
+  --secondary-active: color-mix(in srgb, var(--ink) 20%, var(--surface));
+  --control-border: color-mix(in srgb, var(--muted) 55%, var(--surface));
+
+  --p-primary-color: var(--primary);
+  --p-primary-contrast-color: var(--contrast);
+  --p-primary-hover-color: var(--hover);
+  --p-primary-active-color: color-mix(
+    in srgb,
+    var(--hover) 90%,
+    var(--contrast)
+  );
+  --p-focus-ring-color: var(--primary-ink);
+
+  --p-text-color: var(--ink);
+  --p-text-hover-color: var(--ink);
+  --p-text-muted-color: var(--muted);
+  --p-text-hover-muted-color: var(--ink);
+  --p-content-background: var(--surface);
+  --p-content-hover-background: var(--secondary);
+  --p-content-border-color: var(--border);
+  --p-highlight-background: var(--primary-soft);
+  --p-highlight-focus-background: var(--primary-soft-active);
+  --p-highlight-color: var(--primary-ink);
+  --p-highlight-focus-color: var(--primary-ink);
+
+  --p-button-primary-focus-ring-color: var(--primary-ink);
+  --p-button-secondary-background: var(--secondary);
+  --p-button-secondary-border-color: var(--secondary);
+  --p-button-secondary-color: var(--ink);
+  --p-button-secondary-hover-background: var(--secondary-hover);
+  --p-button-secondary-hover-border-color: var(--secondary-hover);
+  --p-button-secondary-hover-color: var(--ink);
+  --p-button-secondary-active-background: var(--secondary-active);
+  --p-button-secondary-active-border-color: var(--secondary-active);
+  --p-button-secondary-active-color: var(--ink);
+  --p-button-secondary-focus-ring-color: var(--primary-ink);
+
+  @each $variant in outlined, text {
+    --p-button-#{$variant}-primary-color: var(--primary-ink);
+    --p-button-#{$variant}-primary-hover-background: var(--primary-soft);
+    --p-button-#{$variant}-primary-active-background: var(
+      --primary-soft-active
+    );
+    --p-button-#{$variant}-secondary-color: var(--muted);
+    --p-button-#{$variant}-secondary-hover-background: var(--secondary);
+    --p-button-#{$variant}-secondary-active-background: var(--secondary-hover);
+    --p-button-#{$variant}-plain-color: var(--ink);
+    --p-button-#{$variant}-plain-hover-background: var(--secondary);
+    --p-button-#{$variant}-plain-active-background: var(--secondary-hover);
+  }
+
+  --p-button-outlined-primary-border-color: var(--primary-ink);
+  --p-button-outlined-secondary-border-color: var(--control-border);
+  --p-button-outlined-plain-border-color: var(--control-border);
+  --p-button-link-color: var(--primary-ink);
+  --p-button-link-hover-color: var(--primary-ink);
+  --p-button-link-active-color: var(--primary-ink);
+
+  --p-form-field-background: var(--field-background);
+  --p-form-field-filled-background: var(--secondary);
+  --p-form-field-filled-hover-background: var(--secondary-hover);
+  --p-form-field-filled-focus-background: var(--field-background);
+  --p-form-field-disabled-background: var(--secondary);
+  --p-form-field-color: var(--ink);
+  --p-form-field-disabled-color: var(--muted);
+  --p-form-field-placeholder-color: var(--muted);
+  --p-form-field-icon-color: var(--muted);
+  --p-form-field-float-label-color: var(--muted);
+  --p-form-field-float-label-active-color: var(--muted);
+  --p-form-field-float-label-focus-color: var(--primary-ink);
+  --p-form-field-border-color: var(--control-border);
+  --p-form-field-hover-border-color: var(--muted);
+  --p-form-field-focus-border-color: var(--primary-ink);
+  --p-form-field-focus-ring-width: 1px;
+  --p-form-field-focus-ring-style: solid;
+  --p-form-field-focus-ring-color: var(--primary-ink);
+  --p-form-field-focus-ring-offset: 1px;
+
+  --p-overlay-select-background: var(--surface);
+  --p-overlay-select-border-color: var(--border);
+  --p-list-option-focus-background: var(--secondary);
+
+  @each $control in datepicker-dropdown, inputnumber-button {
+    --p-#{$control}-background: var(--secondary);
+    --p-#{$control}-hover-background: var(--secondary-hover);
+    --p-#{$control}-active-background: var(--secondary-active);
+    --p-#{$control}-color: var(--muted);
+    --p-#{$control}-hover-color: var(--ink);
+    --p-#{$control}-active-color: var(--ink);
+  }
+
+  --p-datepicker-today-background: var(--secondary-hover);
+  --p-datepicker-today-color: var(--ink);
 }

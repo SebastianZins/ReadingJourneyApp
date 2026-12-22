@@ -1,6 +1,13 @@
-<section>
+<section class="page-section centered">
 	<small>MEINE LESE­REISE TEST</small>
 	<h1>Hallo, {{ users.currentUser()?.name }}!</h1>
 	<p>Hier entsteht deine persönliche Bibliothek.</p>
 	<button pButton (click)="auth.logout()">Abmelden</button>
+
+	<div class="search-wrapper">
+		<input pInputText [(ngModel)]="searchQuery" (keydown.enter)="onSearch()" />
+		<button pButton (click)="auth.logout()">
+			<svg data-p-icon="search"></svg> Suchen
+		</button>
+	</div>
 </section>

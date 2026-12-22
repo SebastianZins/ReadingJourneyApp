@@ -1,0 +1,31 @@
+<section class="page-section full">
+	<div class="preview">
+		@if (coverUrl) {
+			<img [src]="coverUrl" alt="" (error)="coverUrl = undefined" />
+		} @else {
+			<div class="cover-placeholder" aria-hidden="true">
+				<svg data-p-icon="book"></svg>
+			</div>
+		}
+	</div>
+	<div>
+		@if (bookData?.authors && bookData.authors.length > 0) {
+			<small>
+				@for (author of bookData.authors; track $index; let last = $last) {
+					{{ author }}
+					@if (!last) {
+						,
+					}
+				}
+			</small>
+		}
+		@if (bookData?.title) {
+			<h2>{{ bookData.title }}</h2>
+		} @else {
+			[Kein Titel]
+		}
+		@if (bookData?.subtitle) {
+			<h3>{{ bookData.subtitle }}</h3>
+		}
+	</div>
+</section>

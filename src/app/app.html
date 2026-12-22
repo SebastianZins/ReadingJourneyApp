@@ -3,18 +3,30 @@
 	<app-navigation />
 } @else {
 	<header>
-		<strong><span>◫</span> ReadingJourney</strong>
+		<strong>
+			<svg viewBox="0 0 24 24" aria-hidden="true" class="app-icon">
+				<path
+					d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15M17 3v9l2-2 2 2V3"
+				/>
+			</svg>
+			ReadingJourney
+		</strong>
+		@if (auth.status() === "unavailable") {
+			<div class="unreachable-info" role="alert">
+				Server nicht erreichbar.
+				<button pButton (click)="reload()">Erneut versuchen</button>
+			</div>
+		}
 		<button pButton severity="secondary" [text]="true" (click)="theme.toggle()">
 			{{ theme.dark() ? "☀ Hell" : "☾ Dunkel" }}
 		</button>
 	</header>
 }
-<main>
-	@if (auth.status() === "unavailable") {
-		<aside role="alert">
-			Server nicht erreichbar.
-			<button pButton (click)="reload()">Erneut versuchen</button>
-		</aside>
-	}
+<main [attr.aria-busy]="isBusy()">
 	<router-outlet />
 </main>
+@if (isBusy()) {
+	<div class="busy-overlay" role="status" aria-label="Wird geladen">
+		<div class="busy-spinner" aria-hidden="true"></div>
+	</div>
+}

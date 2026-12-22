@@ -1,0 +1,17 @@
+.card {
+  padding: 1rem;
+  border-radius: 1rem;
+  border: 1px solid var(--border);
+  transition: all 0.15s ease;
+}
+
+section .card {
+  background-color: var(--background);
+}
+
+@media (hover: hover) {
+  .card.hoverable:hover {
+    background-color: color-mix(in srgb, var(--background), var(--primary) 16%);
+    cursor: pointer;
+  }
+}

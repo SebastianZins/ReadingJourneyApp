@@ -1,6 +1,7 @@
 import { AuthService } from "./core/services/auth/auth.service";
 import { vi, beforeEach, afterEach, it, expect } from "vitest";
 import { ThemeService } from "./core/services/theme.service";
+import { BusyIconService } from "./core/services/busyIcon.service";
 import { UserService } from "./core/services/user.service";
 import { provideRouter } from "@angular/router";
 import { APP_CONSTANTS } from "./app.constants";
@@ -9,6 +10,7 @@ import { Login } from "./features/login/login";
 import { MessageService } from "primeng/api";
 import { Home } from "./features/home/home";
 import { signal } from "@angular/core";
+import { Subject } from "rxjs";
 import { App } from "./app";
 
 const status = signal("unauthenticated");
@@ -49,6 +51,38 @@ it("renders the shell and switches themes", () => {
   status.set("unavailable");
   f.detectChanges();
   expect(f.nativeElement.textContent).toContain("Erneut versuchen");
+});
+
+it("shows the busy overlay until every subscribed observable has settled", () => {
+  const fixture = TestBed.createComponent(App);
+  const busyIcon = TestBed.inject(BusyIconService);
+  const first = new Subject<void>();
+  const second = new Subject<void>();
+  const pending = busyIcon.track(first);
+  const overlay = () =>
+    fixture.nativeElement.querySelector(
+      '[role="status"][aria-label="Wird geladen"]',
+    );
+
+  fixture.detectChanges();
+  expect(overlay()).toBeNull();
+
+  pending.subscribe();
+  const cancelled = busyIcon.track(second).subscribe();
+  fixture.detectChanges();
+  expect(overlay()).not.toBeNull();
+
+  first.complete();
+  fixture.detectChanges();
+  expect(overlay()).not.toBeNull();
+
+  second.next();
+  fixture.detectChanges();
+  expect(overlay()).not.toBeNull();
+
+  cancelled.unsubscribe();
+  fixture.detectChanges();
+  expect(overlay()).toBeNull();
 });
 
 it("validates credentials, prevents double submit and clears password", async () => {
@@ -103,18 +137,30 @@ it("links to all signed-in pages and toggles the sidebar", () => {
   const f = TestBed.createComponent(App);
   f.detectChanges();
   const nav: HTMLElement = f.nativeElement.querySelector("app-navigation");
-  expect(Array.from(nav.querySelectorAll("a"), (a) => a.pathname)).toEqual([
+  expect(
+    Array.from(nav.querySelectorAll("a.p-button"), (a) =>
+      a.getAttribute("href"),
+    ),
+  ).toEqual([
     "/home",
+    "/search",
     "/library",
     "/read",
     "/statistics",
     "/settings",
   ]);
-  const toggle = nav.querySelector("button")!;
+  const toggle = nav.querySelector<HTMLButtonElement>(".minimize-btn")!;
+  const logout = nav.querySelector<HTMLButtonElement>(
+    '[aria-label="Ausloggen"]',
+  )!;
+  expect(toggle.classList.contains("p-button-sm")).toBe(true);
+  expect(logout.classList.contains("p-button-sm")).toBe(true);
   toggle.click();
   f.detectChanges();
   expect(nav.classList.contains("compact")).toBe(true);
   toggle.click();
   f.detectChanges();
   expect(nav.classList.contains("compact")).toBe(false);
+  logout.click();
+  expect(auth.logout).toHaveBeenCalledOnce();
 });

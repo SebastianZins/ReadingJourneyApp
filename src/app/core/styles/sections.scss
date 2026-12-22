@@ -1,0 +1,20 @@
+.page-section {
+  background: var(--surface);
+  padding: clamp(1.4rem, 5vw, 2.4rem);
+  border-radius: 1.4rem;
+  border: 1px solid var(--border);
+  box-shadow: 0 12px 45px #160d050a;
+  transition: all 0.5s ease;
+  flex: 0;
+  width: fit-content;
+
+  &.centered {
+    max-width: min(26rem, 92vw);
+    align-self: center;
+  }
+
+  &.full {
+    flex: 1 0 auto;
+    width: 100%;
+  }
+}

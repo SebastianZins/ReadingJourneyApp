@@ -50,6 +50,12 @@ export const routes: Routes = [
     component: Placeholder,
   },
   {
+    path: APP_CONSTANTS.ROUTES.search,
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import("./features/search/search").then((m) => m.Search),
+  },
+  {
     path: APP_CONSTANTS.ROUTES.settings,
     canActivate: [authGuard],
     component: Settings,

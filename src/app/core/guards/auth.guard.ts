@@ -3,6 +3,12 @@ import { CanActivateFn, Router } from "@angular/router";
 import { APP_CONSTANTS } from "../../app.constants";
 import { inject } from "@angular/core";
 
-export const authGuard: CanActivateFn = () =>
-  inject(AuthService).isAuthenticated() ||
-  inject(Router).createUrlTree(["/", APP_CONSTANTS.ROUTES.login]);
+export const authGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  const authorize = () =>
+    auth.isAuthenticated() ||
+    router.createUrlTree(["/", APP_CONSTANTS.ROUTES.login]);
+
+  return auth.pendingInitialization?.then(authorize) ?? authorize();
+};

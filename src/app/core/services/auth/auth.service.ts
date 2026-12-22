@@ -1,12 +1,14 @@
 import { Injectable, signal, computed, DestroyRef, inject } from "@angular/core";
 import { IRegistrationData } from "../../models/auth/registrationData.model";
-import { HttpClient, HttpErrorResponse } from "@angular/common/http";
+import { HttpErrorResponse } from "@angular/common/http";
 import { ICredentials } from "../../models/auth/credentials.model";
 import { TAuthStatus } from "../../types/auth/authStatus.type";
 import { TAuthResult } from "../../types/auth/authResult.type";
 import { NotificationService } from "../notification.service";
+import { BusyIconService } from "../busyIcon.service";
+import { HttpService } from "../http.service";
 import { APP_CONSTANTS } from "../../../app.constants";
-import { Subject, firstValueFrom } from "rxjs";
+import { defer, Subject, firstValueFrom } from "rxjs";
 import { UserService } from "../user.service";
 import { Router } from "@angular/router";
 
@@ -22,7 +24,9 @@ export class AuthService {
 			new BroadcastChannel(APP_CONSTANTS.SETTINGS.channel)
 		:	null;
 
-	private _http = inject(HttpClient);
+	private readonly _http = inject(HttpService);
+	private readonly busyIcon = inject(BusyIconService);
+	private initialization?: Promise<void>;
 	private _router = inject(Router);
 	private _userService = inject(UserService);
 	private _notificationsService = inject(NotificationService);
@@ -34,9 +38,7 @@ export class AuthService {
 	}
 
 	private post<T>(path: string, body: unknown = {}) {
-		return firstValueFrom(
-			this._http.post<T>(path, body, { timeout: APP_CONSTANTS.SETTINGS.timeout }),
-		);
+		return firstValueFrom(this.busyIcon.track(this._http.post<T>(path, body)));
 	}
 
 	private exclusive<T>(fn: () => Promise<T>): Promise<T> {
@@ -48,14 +50,21 @@ export class AuthService {
 		this.state.set(result.status);
 	}
 
-	async initialize() {
+	get pendingInitialization() {
+		return this.state() === "initializing" ? this.initialization : undefined;
+	}
+
+	initialize() {
+		this.initialization = firstValueFrom(this.busyIcon.track(defer(() => this.restoreSession())));
+		return this.initialization;
+	}
+
+	private async restoreSession() {
 		const epoch = this.epoch;
 		this.state.set("initializing");
 		try {
 			const result = await this.exclusive(async () => {
-				await firstValueFrom(
-					this._http.get<void>(APP_CONSTANTS.API.xsrf, { timeout: APP_CONSTANTS.SETTINGS.timeout }),
-				);
+				await firstValueFrom(this._http.get<void>(APP_CONSTANTS.API.xsrf));
 				return this.post<TAuthResult>(APP_CONSTANTS.API.check);
 			});
 			if (epoch === this.epoch) this.apply(result);
