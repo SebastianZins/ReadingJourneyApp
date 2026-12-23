@@ -1,55 +1,28 @@
-import { IBookData } from "../../core/models/book/bookData.model";
+import { normalizeCoverUrl } from "../../core/helper/normalizeCoverUrl.helper";
 import { Component, computed, inject, linkedSignal } from "@angular/core";
+import { IBookData } from "../../core/models/book/bookData.model";
 import { toSignal } from "@angular/core/rxjs-interop";
+import { APP_CONSTANTS } from "../../app.constants";
 import { ActivatedRoute } from "@angular/router";
 import { Book } from "@primeicons/angular/book";
+import { ButtonModule } from "primeng/button";
 import { map } from "rxjs";
 
-const publicationTypes: Partial<Record<string, string>> = {
-  BOOK: "Buch",
-  MAGAZINE: "Zeitschrift",
-};
-
-const maturityRatings: Partial<Record<string, string>> = {
-  NOT_MATURE: "Nicht als Erwachseneninhalt eingestuft",
-  MATURE: "Für Erwachsene",
-};
-
-const languageNames = new Intl.DisplayNames("de", { type: "language" });
-
-function formatLanguage(code: string | null): string | null {
-  if (!code) return null;
-  try {
-    const name = languageNames.of(code);
-    return name && name !== code ? `${name} (${code})` : code;
-  } catch {
-    return code;
-  }
-}
-
-function normalizeCoverUrl(url: string | null | undefined): string | undefined {
-  const source = url?.trim();
-  if (!source || !/^https?:\/\//i.test(source)) return undefined;
-  return source.replace(
-    /^http:\/\/books\.google\.com\//i,
-    "https://books.google.com/",
-  );
-}
-
 @Component({
-  imports: [Book],
+  imports: [Book, ButtonModule],
   selector: "book-details",
   styleUrl: "./bookDetails.scss",
   templateUrl: "./bookDetails.html",
 })
 export class BookDetails {
-  protected readonly bookData = toSignal(
+  public readonly bookData = toSignal(
     inject(ActivatedRoute).data.pipe(
       map(({ bookData }) => bookData as IBookData),
     ),
   );
 
-  protected readonly categoryLabels = computed(() => {
+  // transform category labels -> improve readability
+  public readonly categoryLabels = computed(() => {
     const labels = new Map<string, string>();
     for (const category of this.bookData()?.categories ?? []) {
       const path = category.trim();
@@ -69,52 +42,38 @@ export class BookDetails {
     return [...labels.values()];
   });
 
-  protected readonly facts = computed(() => {
+  public readonly facts = computed(() => {
     const book = this.bookData();
     if (!book) return [];
 
     return [
       { label: "Verlag", value: book.publisher },
       { label: "Erschienen", value: book.publishedDate },
-      { label: "Sprache", value: formatLanguage(book.language) },
+      {
+        label: "Sprache",
+        value: APP_CONSTANTS.LANGUAGES.find((l) => l.code === book.language)!
+          .label,
+      },
       { label: "Seiten", value: book.pageCount },
       {
         label: "Publikationstyp",
         value:
           book.printType &&
-          (publicationTypes[book.printType] ?? book.printType),
+          (APP_CONSTANTS.PUBLICATION_TYPES[book.printType] ?? book.printType),
       },
       {
         label: "Alterseinstufung",
         value:
           book.maturityRating &&
-          (maturityRatings[book.maturityRating] ?? book.maturityRating),
+          (APP_CONSTANTS.MATURITY_RATINGS[book.maturityRating] ??
+            book.maturityRating),
       },
       { label: "ISBN-13", value: book.isbn13 },
       { label: "ISBN-10", value: book.isbn10 },
     ].filter(({ value }) => value != null && value !== "");
   });
 
-  private readonly coverCandidates = computed(() => {
-    const book = this.bookData();
-    const sources = [
-      normalizeCoverUrl(book?.thumbnail),
-      normalizeCoverUrl(book?.smallThumbnail),
-    ];
-    return [...new Set(sources.filter((url) => url !== undefined))];
-  });
-
-  private readonly coverIndex = linkedSignal({
-    source: this.coverCandidates,
-    computation: () => 0,
-  });
-  protected readonly coverUrl = computed(
-    () => this.coverCandidates()[this.coverIndex()],
+  protected readonly coverUrl = linkedSignal(() =>
+    normalizeCoverUrl(this.bookData()?.thumbnail),
   );
-
-  protected loadNextCover(failedUrl: string): void {
-    if (failedUrl === this.coverUrl()) {
-      this.coverIndex.update((index) => index + 1);
-    }
-  }
 }

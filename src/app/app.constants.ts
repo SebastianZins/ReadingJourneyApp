@@ -61,4 +61,19 @@ export class APP_CONSTANTS {
     xsrf: "RJ-XSRF-TOKEN",
     header: "X-RJ-XSRF-TOKEN",
   };
+
+  public static readonly LANGUAGES: { code: string; label: string }[] = [
+    { code: "en", label: "English" },
+    { code: "de", label: "Deutsch" },
+  ];
+
+  public static readonly PUBLICATION_TYPES: Partial<Record<string, string>> = {
+    BOOK: "Buch",
+    MAGAZINE: "Zeitschrift",
+  };
+
+  public static readonly MATURITY_RATINGS: Partial<Record<string, string>> = {
+    NOT_MATURE: "Nicht als Erwachseneninhalt eingestuft",
+    MATURE: "Für Erwachsene",
+  };
 }

@@ -5,6 +5,7 @@ import {
   inject,
   Input,
 } from "@angular/core";
+import { normalizeCoverUrl } from "../../../../core/helper/normalizeCoverUrl.helper";
 import { IBookData } from "../../../../core/models/book/bookData.model";
 import { APP_CONSTANTS } from "../../../../app.constants";
 import { Book } from "@primeicons/angular/book";
@@ -26,15 +27,11 @@ export class BookSearchPreview implements OnChanges {
 
   public ngOnChanges(changes: SimpleChanges<BookSearchPreview>): void {
     if (changes.bookData) {
-      this.coverUrl = this.bookData?.thumbnail?.replace(
-        /^http:\/\/books\.google\.com\//i,
-        "https://books.google.com/",
-      );
+      this.coverUrl = normalizeCoverUrl(this.bookData?.thumbnail);
     }
   }
 
   public showDetails(): void {
-    console.log("asd");
     this._router.navigate([
       APP_CONSTANTS.ROUTES.bookDetails,
       { id: this.bookData!.id },

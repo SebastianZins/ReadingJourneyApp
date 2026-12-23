@@ -102,7 +102,7 @@ it("resolves and renders the book for the route ID", async () => {
   );
 });
 
-it("uses the small cover and then the placeholder if the images fail", async () => {
+it("shows the book placeholder when the thumbnail fails to load", async () => {
   getBookDetails.mockReturnValue(of(book));
   const harness = await RouterTestingHarness.create(
     "/bookDetails;id=G%3A%3Adune",
@@ -111,15 +111,25 @@ it("uses the small cover and then the placeholder if the images fail", async () 
 
   page?.querySelector("img")?.dispatchEvent(new Event("error"));
   harness.detectChanges();
-  expect(page?.querySelector("img")?.getAttribute("src")).toBe(
-    "https://books.google.com/dune-small",
-  );
-
-  page?.querySelector("img")?.dispatchEvent(new Event("error"));
-  harness.detectChanges();
   expect(page?.querySelector("img")).toBeNull();
-  expect(page?.querySelector(".book-cover-placeholder")).not.toBeNull();
+  expect(
+    page?.querySelector('.book-cover-placeholder [data-p-icon="book"]'),
+  ).not.toBeNull();
 });
+
+it.each([null, undefined])(
+  "shows the placeholder for a %s thumbnail",
+  async (thumbnail) => {
+    getBookDetails.mockReturnValue(of({ ...book, thumbnail } as IBookData));
+    const harness = await RouterTestingHarness.create(
+      "/bookDetails;id=G%3A%3Adune",
+    );
+    const page = harness.routeNativeElement;
+
+    expect(page?.querySelector("img")).toBeNull();
+    expect(page?.querySelector(".book-cover-placeholder")).not.toBeNull();
+  },
+);
 
 it("redirects home without fetching when the route has no ID", async () => {
   await RouterTestingHarness.create("/bookDetails");

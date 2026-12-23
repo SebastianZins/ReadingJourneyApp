@@ -14,6 +14,7 @@ import { Times as TimesIcon } from "@primeicons/angular/times";
 import { InputTextModule } from "primeng/inputtext";
 import { InputIconModule } from "primeng/inputicon";
 import { IconFieldModule } from "primeng/iconfield";
+import { APP_CONSTANTS } from "../../app.constants";
 import { CheckboxModule } from "primeng/checkbox";
 import { ActivatedRoute } from "@angular/router";
 import { ButtonModule } from "primeng/button";
@@ -45,10 +46,7 @@ import { Observable, of } from "rxjs";
 export class Search implements OnInit {
   public showAllFilterOptions = false;
   public selectedLanguage = "de"; // Default language is German
-  public languages = [
-    { code: "de", label: "Deutsch" },
-    { code: "en", label: "English" },
-  ];
+  public languages = APP_CONSTANTS.LANGUAGES;
 
   private _page: number = 0;
 

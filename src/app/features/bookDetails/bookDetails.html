@@ -7,7 +7,7 @@
 						class="book-cover"
 						[src]="url"
 						alt=""
-						(error)="loadNextCover(url)"
+						(error)="coverUrl.set(undefined)"
 					/>
 				} @else {
 					<div class="book-cover-placeholder" aria-hidden="true">
@@ -33,14 +33,12 @@
 					</ul>
 				}
 				<div class="book-actions">
-					<button
-						class="book-action book-action-primary"
-						type="button"
-						disabled
-					>
+					<button pButton severity="secondary" type="button" disabled>
 						In Bibliothek
 					</button>
-					<button class="book-action" type="button" disabled>Lesen</button>
+					<button pButton severity="primary" type="button" disabled>
+						Lesen
+					</button>
 				</div>
 			</div>
 		</header>
