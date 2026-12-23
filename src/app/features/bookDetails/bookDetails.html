@@ -1,31 +1,70 @@
-<section class="page-section full">
-	<div class="preview">
-		@if (coverUrl) {
-			<img [src]="coverUrl" alt="" (error)="coverUrl = undefined" />
-		} @else {
-			<div class="cover-placeholder" aria-hidden="true">
-				<svg data-p-icon="book"></svg>
-			</div>
-		}
-	</div>
-	<div>
-		@if (bookData?.authors && bookData.authors.length > 0) {
-			<small>
-				@for (author of bookData.authors; track $index; let last = $last) {
-					{{ author }}
-					@if (!last) {
-						,
-					}
+@if (bookData(); as book) {
+	<article class="book-details" aria-labelledby="book-title">
+		<header class="book-header">
+			<div class="book-cover-frame">
+				@if (coverUrl(); as url) {
+					<img
+						class="book-cover"
+						[src]="url"
+						alt=""
+						(error)="loadNextCover(url)"
+					/>
+				} @else {
+					<div class="book-cover-placeholder" aria-hidden="true">
+						<svg class="book-cover-icon" data-p-icon="book"></svg>
+					</div>
 				}
-			</small>
-		}
-		@if (bookData?.title) {
-			<h2>{{ bookData.title }}</h2>
-		} @else {
-			[Kein Titel]
-		}
-		@if (bookData?.subtitle) {
-			<h3>{{ bookData.subtitle }}</h3>
-		}
-	</div>
-</section>
+			</div>
+			<div class="book-heading">
+				<h1 class="book-title" id="book-title">
+					{{ book.title || "Ohne Titel" }}
+				</h1>
+				@if (book.subtitle) {
+					<p class="book-subtitle">{{ book.subtitle }}</p>
+				}
+				@if (book.authors?.length) {
+					<p class="book-authors">{{ book.authors?.join(", ") }}</p>
+				}
+				@if (categoryLabels().length) {
+					<ul class="book-categories" aria-label="Kategorien">
+						@for (category of categoryLabels(); track category) {
+							<li class="book-category">{{ category }}</li>
+						}
+					</ul>
+				}
+				<div class="book-actions">
+					<button
+						class="book-action book-action-primary"
+						type="button"
+						disabled
+					>
+						In Bibliothek
+					</button>
+					<button class="book-action" type="button" disabled>Lesen</button>
+				</div>
+			</div>
+		</header>
+
+		<div class="book-content">
+			@if (book.description?.trim(); as description) {
+				<section class="book-panel book-description">
+					<h2 class="book-section-title">Beschreibung</h2>
+					<div class="book-description-text" [innerHTML]="description"></div>
+				</section>
+			}
+			@if (facts().length) {
+				<section class="book-panel book-facts">
+					<h2 class="book-section-title">Buchdaten</h2>
+					<dl class="book-fields">
+						@for (fact of facts(); track fact.label) {
+							<div class="book-field">
+								<dt class="book-label">{{ fact.label }}</dt>
+								<dd class="book-value">{{ fact.value }}</dd>
+							</div>
+						}
+					</dl>
+				</section>
+			}
+		</div>
+	</article>
+}

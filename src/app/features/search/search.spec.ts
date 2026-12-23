@@ -1,4 +1,5 @@
 import { TestBed } from "@angular/core/testing";
+import { provideRouter } from "@angular/router";
 import { of, Subject } from "rxjs";
 import { expect, it, vi } from "vitest";
 import { IBookData } from "../../core/models/book/bookData.model";
@@ -8,6 +9,7 @@ import { Search } from "./search";
 
 function book(googleId: string, title: string): IBookData {
   return {
+    id: `G::${googleId}`,
     googleId,
     title,
     kind: null,
@@ -39,7 +41,10 @@ it("renders newly loaded books as soon as the next page arrives", async () => {
     .mockReturnValueOnce(of(firstPage))
     .mockReturnValueOnce(nextPage);
   TestBed.configureTestingModule({
-    providers: [{ provide: BookSearchService, useValue: { searchForBooks } }],
+    providers: [
+      provideRouter([]),
+      { provide: BookSearchService, useValue: { searchForBooks } },
+    ],
   });
   const fixture = TestBed.createComponent(Search);
   const element: HTMLElement = fixture.nativeElement;

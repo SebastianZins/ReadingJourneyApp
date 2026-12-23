@@ -3,7 +3,7 @@ import { vi, beforeEach, afterEach, it, expect } from "vitest";
 import { ThemeService } from "./core/services/theme.service";
 import { BusyIconService } from "./core/services/busyIcon.service";
 import { UserService } from "./core/services/user.service";
-import { provideRouter } from "@angular/router";
+import { provideRouter, Router } from "@angular/router";
 import { APP_CONSTANTS } from "./app.constants";
 import { TestBed } from "@angular/core/testing";
 import { Login } from "./features/login/login";
@@ -122,7 +122,7 @@ it("only submits six digits and allows cancellation", async () => {
   expect(auth.cancelMfa).toHaveBeenCalledOnce();
 });
 
-it("shows the signed-in user and dispatches logout", () => {
+it("shows the signed-in user and opens search with the entered query", () => {
   TestBed.inject(UserService).set({
     id: "1",
     name: "Alex",
@@ -130,10 +130,19 @@ it("shows the signed-in user and dispatches logout", () => {
     mfaActive: false,
   });
   const f = TestBed.createComponent(Home);
+  const navigate = vi
+    .spyOn(TestBed.inject(Router), "navigate")
+    .mockResolvedValue(true);
   f.detectChanges();
   expect(f.nativeElement.textContent).toContain("Alex");
+  const input: HTMLInputElement = f.nativeElement.querySelector("input");
+  input.value = "Dune";
+  input.dispatchEvent(new Event("input", { bubbles: true }));
   f.nativeElement.querySelector("button").click();
-  expect(auth.logout).toHaveBeenCalledOnce();
+  expect(navigate).toHaveBeenCalledExactlyOnceWith([
+    "/search",
+    { search: "Dune" },
+  ]);
 });
 
 it("links to all signed-in pages and toggles the sidebar", () => {

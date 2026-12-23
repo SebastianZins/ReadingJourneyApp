@@ -1,4 +1,4 @@
-<div class="card hoverable">
+<div class="card hoverable" (click)="showDetails()">
 	<div class="preview">
 		@if (coverUrl) {
 			<img [src]="coverUrl" alt="" (error)="coverUrl = undefined" />

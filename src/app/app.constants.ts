@@ -5,6 +5,7 @@ export class APP_CONSTANTS {
 
   public static readonly ROUTES = {
     home: "home",
+    bookDetails: "bookDetails",
     library: "library",
     read: "read",
     statistics: "statistics",
@@ -30,7 +31,8 @@ export class APP_CONSTANTS {
     cancel: this.API_BASE + "auth/mfa/cancel",
     logout: this.API_BASE + "auth/logout",
     refresh: this.API_BASE + "auth/refresh",
-    search: this.API_BASE + "search",
+    search: this.API_BASE + "search/search",
+    details: this.API_BASE + "search/details",
   };
 
   public static readonly AUTH_PATHS = new Set<string>([

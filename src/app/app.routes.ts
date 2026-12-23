@@ -1,3 +1,5 @@
+import { bookDetailsResolver } from "./core/resolvers/bookDetailsResolver";
+import { bookDetailsGuard } from "./core/guards/bookDetails.guard";
 import { Placeholder } from "./features/placeholder/placeholder";
 import { Settings } from "./features/settings/settings";
 import { guestGuard } from "./core/guards/guest.guard";
@@ -54,6 +56,15 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () =>
       import("./features/search/search").then((m) => m.Search),
+  },
+  {
+    path: APP_CONSTANTS.ROUTES.bookDetails,
+    canActivate: [authGuard, bookDetailsGuard],
+    loadComponent: () =>
+      import("./features/bookDetails/bookDetails").then((m) => m.BookDetails),
+    resolve: {
+      bookData: bookDetailsResolver,
+    },
   },
   {
     path: APP_CONSTANTS.ROUTES.settings,

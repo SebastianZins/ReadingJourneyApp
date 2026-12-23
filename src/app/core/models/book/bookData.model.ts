@@ -1,4 +1,5 @@
 export interface IBookData {
+  id: string;
   kind: string | null;
   googleId: string | null;
   googleEtag: string | null;

@@ -1,14 +1,21 @@
 import { BookSearchPreview } from "./components/bookSearchPreview/bookSearchPreview";
 import { IBookSearchResult } from "../../core/models/book/bookSearchResult.model";
+import {
+  WritableSignal,
+  Component,
+  inject,
+  OnInit,
+  signal,
+} from "@angular/core";
 import { IBookSearchQuery } from "../../core/models/book/bookSearchQuery.model";
 import { BookSearchService } from "../../core/services/bookSearch.service";
-import { Component, inject, signal, WritableSignal } from "@angular/core";
 import { Search as SearchIcon } from "@primeicons/angular/search";
 import { Times as TimesIcon } from "@primeicons/angular/times";
 import { InputTextModule } from "primeng/inputtext";
 import { InputIconModule } from "primeng/inputicon";
 import { IconFieldModule } from "primeng/iconfield";
 import { CheckboxModule } from "primeng/checkbox";
+import { ActivatedRoute } from "@angular/router";
 import { ButtonModule } from "primeng/button";
 import { SelectModule } from "primeng/select";
 import { FormsModule } from "@angular/forms";
@@ -35,7 +42,7 @@ import { Observable, of } from "rxjs";
   styleUrl: "./search.scss",
   templateUrl: "./search.html",
 })
-export class Search {
+export class Search implements OnInit {
   public showAllFilterOptions = false;
   public selectedLanguage = "de"; // Default language is German
   public languages = [
@@ -72,6 +79,16 @@ export class Search {
       (!this.isbnQuery || this.isbnQuery === "") &&
       this.selectedLanguage === "de"
     );
+  }
+
+  private readonly _activatedRoute = inject(ActivatedRoute);
+
+  public ngOnInit(): void {
+    const query = this._activatedRoute.snapshot.paramMap.get("search");
+    if (!!query && query !== "") {
+      this.searchQuery = query;
+      this.onSearch();
+    }
   }
 
   private _loadBookData(): Observable<IBookSearchResult | undefined> {
