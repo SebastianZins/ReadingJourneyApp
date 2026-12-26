@@ -33,6 +33,17 @@ export class APP_CONSTANTS {
     refresh: this.API_BASE + "auth/refresh",
     search: this.API_BASE + "search/search",
     details: this.API_BASE + "search/details",
+    library: {
+      getLibraryItems: this.API_BASE + "library/books",
+      getLibraryItem: this.API_BASE + "library/book",
+      addToLibrary: this.API_BASE + "library/book",
+      removeFromLibrary: this.API_BASE + "library/remove",
+      hideFromLibrary: this.API_BASE + "library/hide",
+      showInLibrary: this.API_BASE + "library/show",
+      updateComment: this.API_BASE + "library/comment",
+      updateRating: this.API_BASE + "library/rating",
+    },
+    readingSession: this.API_BASE + "readingSession",
   };
 
   public static readonly AUTH_PATHS = new Set<string>([

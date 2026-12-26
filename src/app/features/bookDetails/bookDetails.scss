@@ -129,11 +129,25 @@
   font-weight: 650;
 }
 
+.book-description,
+.book-facts {
+  align-self: stretch;
+}
+
 .book-description-text {
   max-width: 72ch;
   color: var(--ink);
   line-height: 1.65;
   white-space: pre-line;
+}
+
+.book-comment {
+  grid-column: 1 / -1;
+}
+
+.book-comment-input {
+  display: block;
+  width: 100%;
 }
 
 .book-fields {

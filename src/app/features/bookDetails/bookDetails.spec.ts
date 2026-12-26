@@ -7,6 +7,7 @@ import { routes } from "../../app.routes";
 import { IBookData } from "../../core/models/book/bookData.model";
 import { AuthService } from "../../core/services/auth/auth.service";
 import { BookSearchService } from "../../core/services/bookSearch.service";
+import { LibraryService } from "../../core/services/library/library.service";
 import { BookDetails } from "./bookDetails";
 
 const book: IBookData = {
@@ -37,14 +38,17 @@ const book: IBookData = {
   language: "de",
 };
 const getBookDetails = vi.fn<BookSearchService["getBookDetails"]>();
+const addToLibrary = vi.fn<LibraryService["addToLibrary"]>();
 
 beforeEach(() => {
   getBookDetails.mockReset();
+  addToLibrary.mockReset().mockReturnValue(of(undefined));
   TestBed.configureTestingModule({
     providers: [
       provideRouter(routes),
       { provide: AuthService, useValue: { isAuthenticated: () => true } },
       { provide: BookSearchService, useValue: { getBookDetails } },
+      { provide: LibraryService, useValue: { addToLibrary } },
     ],
   });
 });
@@ -83,7 +87,7 @@ it("resolves and renders the book for the route ID", async () => {
   ).toEqual([
     "Heyne",
     "1965",
-    "Deutsch (de)",
+    "Deutsch",
     "412",
     "Buch",
     "Nicht als Erwachseneninhalt eingestuft",
@@ -92,14 +96,27 @@ it("resolves and renders the book for the route ID", async () => {
   ]);
   expect(page?.textContent).not.toContain(book.googleEtag);
   expect(page?.textContent).not.toContain(book.categories?.[0]);
-  expect(
-    Array.from(page?.querySelectorAll("button:disabled") ?? [], (button) =>
-      button.textContent?.trim(),
-    ),
-  ).toEqual(["In Bibliothek", "Lesen"]);
   expect(page?.querySelector("img")?.getAttribute("src")).toBe(
     "https://books.google.com/dune",
   );
+});
+
+it.each([
+  ["In Bibliothek", false],
+  ["Lesen", true],
+])("saves the book when clicking %s", async (label, reading) => {
+  getBookDetails.mockReturnValue(of(book));
+  const harness = await RouterTestingHarness.create(
+    "/bookDetails;id=G%3A%3Adune",
+  );
+  const buttons = harness.routeNativeElement!.querySelectorAll("button");
+  const button = Array.from(buttons).find(
+    (candidate) => candidate.textContent?.trim() === label,
+  );
+  expect(button).toBeDefined();
+  button!.click();
+
+  expect(addToLibrary).toHaveBeenCalledExactlyOnceWith(book, reading);
 });
 
 it("shows the book placeholder when the thumbnail fails to load", async () => {

@@ -1,5 +1,6 @@
 import { TestBed } from "@angular/core/testing";
-import { provideRouter } from "@angular/router";
+import { provideRouter, Router } from "@angular/router";
+import { RouterTestingHarness } from "@angular/router/testing";
 import { of, Subject } from "rxjs";
 import { expect, it, vi } from "vitest";
 import { IBookData } from "../../core/models/book/bookData.model";
@@ -42,12 +43,13 @@ it("renders newly loaded books as soon as the next page arrives", async () => {
     .mockReturnValueOnce(nextPage);
   TestBed.configureTestingModule({
     providers: [
-      provideRouter([]),
+      provideRouter([{ path: "search", component: Search }]),
       { provide: BookSearchService, useValue: { searchForBooks } },
     ],
   });
-  const fixture = TestBed.createComponent(Search);
-  const element: HTMLElement = fixture.nativeElement;
+  const harness = await RouterTestingHarness.create("/search");
+  const fixture = harness.fixture;
+  const element = harness.routeNativeElement!;
   const renderedTitles = () =>
     Array.from(
       element.querySelectorAll("book-search-preview h2"),
@@ -56,9 +58,8 @@ it("renders newly loaded books as soon as the next page arrives", async () => {
 
   await fixture.whenStable();
   const input = element.querySelector<HTMLInputElement>(".search-bar input")!;
-  const searchButton = element.querySelector<HTMLButtonElement>(
-    ".search-bar button",
-  )!;
+  const searchButton =
+    element.querySelector<HTMLButtonElement>(".search-bar button")!;
   expect(searchButton.disabled).toBe(true);
 
   input.value = "Buch";
@@ -70,11 +71,11 @@ it("renders newly loaded books as soon as the next page arrives", async () => {
     page: 0,
     language: "de",
     search: "Buch",
-    title: "",
-    author: "",
-    publisher: "",
-    subject: "",
-    isbn: "",
+    title: undefined,
+    author: undefined,
+    publisher: undefined,
+    subject: undefined,
+    isbn: undefined,
     issn: undefined,
     negateTitle: false,
     negateAuthor: false,
@@ -82,6 +83,7 @@ it("renders newly loaded books as soon as the next page arrives", async () => {
     negateSubject: false,
   };
   expect(searchForBooks).toHaveBeenCalledExactlyOnceWith(firstQuery);
+  expect(TestBed.inject(Router).url).toBe("/search;language=de;search=Buch");
   expect(renderedTitles()).toEqual(["Erstes Buch"]);
 
   const loadMoreButton = element.querySelector<HTMLButtonElement>(

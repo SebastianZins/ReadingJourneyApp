@@ -1,25 +1,43 @@
+import {
+  WritableSignal,
+  linkedSignal,
+  Component,
+  computed,
+  inject,
+  signal,
+} from "@angular/core";
 import { normalizeCoverUrl } from "../../core/helper/normalizeCoverUrl.helper";
-import { Component, computed, inject, linkedSignal } from "@angular/core";
+import { LibraryService } from "../../core/services/library/library.service";
+import { EReadingStatus } from "../../core/enums/readingStatus.enum";
 import { IBookData } from "../../core/models/book/bookData.model";
-import { toSignal } from "@angular/core/rxjs-interop";
 import { APP_CONSTANTS } from "../../app.constants";
+import { TextareaModule } from "primeng/textarea";
 import { ActivatedRoute } from "@angular/router";
 import { Book } from "@primeicons/angular/book";
 import { ButtonModule } from "primeng/button";
-import { map } from "rxjs";
+import { RatingModule } from "primeng/rating";
+import { FormsModule } from "@angular/forms";
+import { EMPTY, map } from "rxjs";
 
 @Component({
-  imports: [Book, ButtonModule],
+  imports: [Book, ButtonModule, RatingModule, FormsModule, TextareaModule],
   selector: "book-details",
   styleUrl: "./bookDetails.scss",
   templateUrl: "./bookDetails.html",
 })
 export class BookDetails {
-  public readonly bookData = toSignal(
-    inject(ActivatedRoute).data.pipe(
-      map(({ bookData }) => bookData as IBookData),
-    ),
-  );
+  private _libraryService = inject(LibraryService);
+
+  public readonly bookData: WritableSignal<IBookData | undefined> =
+    signal(undefined);
+
+  constructor() {
+    inject(ActivatedRoute)
+      .data.pipe(map(({ bookData }) => bookData as IBookData))
+      .subscribe((data) => {
+        this.bookData.set(data);
+      });
+  }
 
   // transform category labels -> improve readability
   public readonly categoryLabels = computed(() => {
@@ -76,4 +94,87 @@ export class BookDetails {
   protected readonly coverUrl = linkedSignal(() =>
     normalizeCoverUrl(this.bookData()?.thumbnail),
   );
+
+  public addToLibrary(): void {
+    this._libraryService.addToLibrary(this.bookData()!, false).subscribe(() => {
+      this.bookData.update((data) => {
+        if (data) {
+          data.status = EReadingStatus.Unread;
+        }
+        return data;
+      });
+    });
+  }
+
+  public removeFromLibrary(): void {
+    this._libraryService
+      .removeFromLibrary(this.bookData()!.id)
+      .subscribe(() => {
+        this.bookData.update((data) => {
+          if (data) {
+            data.status = undefined;
+          }
+          return data;
+        });
+      });
+  }
+
+  public startReading(): void {
+    this._libraryService.addToLibrary(this.bookData()!, true).subscribe(() => {
+      this.bookData.update((data) => {
+        if (data) {
+          data.status = EReadingStatus.Reading;
+        }
+        return data;
+      });
+    });
+  }
+
+  public updateRating(rating: number): void {
+    this.bookData.update((data) => {
+      if (data) {
+        data.rating = rating;
+      }
+      return data;
+    });
+
+    if (!this.bookData()?.rating) {
+      return;
+    }
+
+    if (!this.isInLibrary) {
+      this.addToLibrary();
+    } else {
+      this._libraryService
+        .updateRating(this.bookData()!.id, this.bookData()!.rating!)
+        .subscribe(() => EMPTY);
+    }
+  }
+
+  public updateComment(comment: string): void {
+    this.bookData.update((data) => {
+      if (data) {
+        data.comment = comment;
+      }
+      return data;
+    });
+
+    if (!this.bookData()?.comment) {
+      return;
+    }
+
+    if (!this.isInLibrary) {
+      this.addToLibrary();
+    } else {
+      this._libraryService
+        .updateComment(this.bookData()!.id, this.bookData()!.comment!)
+        .subscribe(() => EMPTY);
+    }
+  }
+
+  public get isInLibrary(): boolean {
+    return (
+      this.bookData()?.status !== undefined && this.bookData()?.status !== null
+    );
+  }
 }

@@ -25,6 +25,11 @@
 				@if (book.authors?.length) {
 					<p class="book-authors">{{ book.authors?.join(", ") }}</p>
 				}
+				<p-rating
+					[ngModel]="book.rating"
+					(ngModelChange)="updateRating($event)"
+					[allowHalf]="false"
+				/>
 				@if (categoryLabels().length) {
 					<ul class="book-categories" aria-label="Kategorien">
 						@for (category of categoryLabels(); track category) {
@@ -33,10 +38,35 @@
 					</ul>
 				}
 				<div class="book-actions">
-					<button pButton severity="secondary" type="button">
-						In Bibliothek
-					</button>
-					<button pButton severity="primary" type="button">Lesen</button>
+					@if (!isInLibrary) {
+						<button
+							pButton
+							severity="secondary"
+							type="button"
+							(click)="addToLibrary()"
+						>
+							In Bibliothek
+						</button>
+					} @else {
+						<button
+							pButton
+							severity="secondary"
+							type="button"
+							(click)="removeFromLibrary()"
+						>
+							Aus Bibliothek löschen
+						</button>
+					}
+					@if (book.status !== 1) {
+						<button
+							pButton
+							severity="primary"
+							type="button"
+							(click)="startReading()"
+						>
+							Lesen
+						</button>
+					}
 				</div>
 			</div>
 		</header>
@@ -48,6 +78,7 @@
 					<div class="book-description-text" [innerHTML]="description"></div>
 				</section>
 			}
+
 			@if (facts().length) {
 				<section class="book-panel book-facts">
 					<h2 class="book-section-title">Buchdaten</h2>
@@ -61,6 +92,19 @@
 					</dl>
 				</section>
 			}
+
+			<section class="book-panel book-comment">
+				<h2 class="book-section-title">Kommentar</h2>
+				<textarea
+					pTextarea
+					#comment
+					[autoResize]="true"
+					class="book-comment-input"
+					[ngModel]="book.comment"
+					(keydown.enter)="updateComment(comment.value)"
+					rows="2"
+				></textarea>
+			</section>
 		</div>
 	</article>
 }
