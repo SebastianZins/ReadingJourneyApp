@@ -1,6 +1,7 @@
 import { IReadingSessionQuery } from "../../models/books/library/readingSession.Query.model";
 import {
   IReadingSession,
+  ReadingHome,
   ReadingSummary,
   ReadingAction,
 } from "../../models/books/library/readingSession.model";
@@ -15,6 +16,12 @@ import { Observable } from "rxjs";
 export class ReadingSessionService {
   private readonly _http = inject(HttpService);
   private readonly busyIcon = inject(BusyIconService);
+
+  home() {
+    return this._http.get<ReadingHome>(
+      APP_CONSTANTS.API.readingSession + "/home",
+    );
+  }
 
   summary(bookId?: string) {
     return this._http.get<ReadingSummary>(

@@ -1,12 +1,144 @@
-<section class="page-section centered">
-	<small>MEINE LESE­REISE TEST</small>
-	<h1>Hallo, {{ users.currentUser()?.name }}!</h1>
-	<p>Hier entsteht deine persönliche Bibliothek.</p>
+<section class="dashboard" aria-labelledby="welcome">
+	<header>
+		<h1 id="welcome">
+			Hallo{{
+				users.currentUser()?.name ? ", " + users.currentUser()?.name : ""
+			}}!
+		</h1>
+		<div class="search-wrapper" role="search">
+			<input
+				pInputText
+				aria-label="Bücher suchen"
+				placeholder="Bücher suchen"
+				[(ngModel)]="searchQuery"
+				(keydown.enter)="onSearch()"
+			/>
+			<button pButton (click)="onSearch()">
+				<svg data-p-icon="search"></svg> Suchen
+			</button>
+		</div>
+	</header>
 
-	<div class="search-wrapper">
-		<input pInputText [(ngModel)]="searchQuery" (keydown.enter)="onSearch()" />
-		<button pButton (click)="onSearch()">
-			<svg data-p-icon="search"></svg> Suchen
-		</button>
-	</div>
+	<reading-dialogs />
+	@let home = reading.summary().home;
+	@let active = reading.active();
+	@let session = home?.session;
+	@let book = home?.sessionBook;
+	@if (!reading.ready() && reading.error()) {
+		<button pButton severity="secondary" (click)="retry()">Erneut laden</button>
+	} @else if (!home) {
+		<p role="status">Lesedaten werden geladen …</p>
+	} @else {
+		@if (session && book) {
+			<section
+				class="session"
+				[class.live]="!!active"
+				aria-labelledby="session-title"
+			>
+				<div class="session-info">
+					<h2 id="session-title">
+						{{ active ? "Laufende Session" : "Letzte Session" }}
+					</h2>
+					<a
+						class="title"
+						[routerLink]="['/', routes.bookDetails, { id: book.id }]"
+						>{{ book.title }}</a
+					>
+					@if (active) {
+						<span
+							>Seit {{ session.sessionStart | date: "dd.MM., HH:mm" }} Uhr ·
+							Start auf Seite {{ session.sessionStartPage }}</span
+						>
+					} @else {
+						<span
+							>{{ session.sessionEnd | date: "dd.MM.yyyy, HH:mm" }} Uhr · Seite
+							{{ session.sessionStartPage }} →
+							{{ session.sessionEndPage ?? book.readPages ?? 0 }}</span
+						>
+					}
+				</div>
+				<div class="controls">
+					<time>{{
+						duration(
+							(session.sessionEnd ?? reading.now()) - session.sessionStart
+						)
+					}}</time>
+					@if (active) {
+						<button
+							pButton
+							[disabled]="reading.busy() || !reading.ready()"
+							(click)="reading.open('stop', book, active)"
+						>
+							<svg data-p-icon="stop"></svg> Session beenden
+						</button>
+					} @else {
+						<button
+							pButton
+							[disabled]="reading.busy() || !reading.ready()"
+							(click)="reading.begin(book)"
+						>
+							<svg data-p-icon="play"></svg
+							>{{ book.status === finished ? "Erneut lesen" : "Weiterlesen" }}
+						</button>
+					}
+				</div>
+			</section>
+		}
+		<div class="section-title">
+			<h2>Am Lesen</h2>
+			<a [routerLink]="['/', routes.read]"
+				>Alle anzeigen <span aria-hidden="true">→</span></a
+			>
+		</div>
+		<div class="books">
+			@for (item of home.books; track item.id) {
+				<a
+					class="entry"
+					[routerLink]="['/', routes.bookDetails, { id: item.id }]"
+				>
+					<div class="cover">
+						@if (cover(item.thumbnail) ?? cover(item.smallThumbnail); as url) {
+							<img
+								[src]="url"
+								alt=""
+								(error)="$any($event.target).hidden = true"
+							/>
+						}
+						<svg data-p-icon="book" aria-hidden="true"></svg>
+					</div>
+					<div class="meta">
+						<span>{{ item.authors.join(", ") }}</span>
+						<h3>{{ item.title }}</h3>
+						<div class="pages">
+							@if (item.totalPages > 0) {
+								<progress
+									[value]="item.readPages ?? 0"
+									[max]="item.totalPages"
+									aria-label="Lesefortschritt"
+								></progress>
+								<div>
+									<span
+										>{{ item.readPages ?? 0 }} von
+										{{ item.totalPages }} Seiten</span
+									><strong>{{ progress(item) }} %</strong>
+								</div>
+							} @else {
+								<span>{{ item.readPages ?? 0 }} Seiten gelesen</span>
+							}
+						</div>
+					</div>
+				</a>
+			} @empty {
+				<div class="empty">
+					<svg data-p-icon="book" aria-hidden="true"></svg>
+					<h3>Noch kein Buch in Arbeit</h3>
+					<p>
+						Starte eine Session in den Buchdetails. Deine letzten drei Bücher
+						erscheinen dann hier.
+					</p>
+					<a [routerLink]="['/', routes.library]">Zur Bibliothek →</a>
+				</div>
+			}
+		</div>
+	}
 </section>

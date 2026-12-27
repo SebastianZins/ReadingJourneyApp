@@ -181,9 +181,9 @@
 			[attr.aria-expanded]="showAllFilterOptions()"
 			(click)="changeShowAllFilterOptions()"
 		>
-			{{
+			<span class="filter-label">{{
 				showAllFilterOptions() ? "Weniger Suchoptionen" : "Mehr Suchoptionen"
-			}}
+			}}</span><span class="short-label">Filter</span>
 			<svg viewBox="0 0 16 16" aria-hidden="true">
 				<path d="m3 6 5 5 5-5" />
 			</svg>

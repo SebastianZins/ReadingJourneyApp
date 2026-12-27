@@ -1,3 +1,5 @@
+import { ReadingSessionService } from "./core/services/readingSession/readingSession.service";
+import { of } from "rxjs";
 import { AuthService } from "./core/services/auth/auth.service";
 import { vi, beforeEach, afterEach, it, expect } from "vitest";
 import { ThemeService } from "./core/services/theme.service";
@@ -31,6 +33,12 @@ beforeEach(() => {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
+      {
+        provide: ReadingSessionService,
+        useValue: {
+          home: () => of({ books: [], session: null, sessionBook: null }),
+        },
+      },
       MessageService,
       { provide: AuthService, useValue: auth },
     ],

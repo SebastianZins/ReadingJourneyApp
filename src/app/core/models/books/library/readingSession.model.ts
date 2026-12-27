@@ -1,3 +1,4 @@
+import { IBookDetails } from "../bookSearch/bookDetails.model";
 import { EReadingStatus } from "../../../enums/readingStatus.enum";
 export interface IReadingSession {
   id: string;
@@ -28,7 +29,13 @@ export interface ReadingCycle {
   positivePages: number;
   sessionCount: number;
 }
+export interface ReadingHome {
+  session: IReadingSession | null;
+  sessionBook: IBookDetails | null;
+  books: IBookDetails[];
+}
 export interface ReadingSummary {
+  home?: ReadingHome;
   active?: IReadingSession;
   cycles: ReadingCycle[];
   count: number;

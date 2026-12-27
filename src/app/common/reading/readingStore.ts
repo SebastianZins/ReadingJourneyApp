@@ -5,7 +5,7 @@ import {
   Injectable,
   signal,
 } from "@angular/core";
-import { firstValueFrom, Subject } from "rxjs";
+import { firstValueFrom, Subject, map, Observable } from "rxjs";
 import { ReadingSessionService } from "../../core/services/readingSession/readingSession.service";
 import { LibraryService } from "../../core/services/library/library.service";
 import { IBookDetails } from "../../core/models/books/bookSearch/bookDetails.model";
@@ -85,6 +85,12 @@ export class ReadingStore {
     }
   }
   private bookId?: string;
+  private home = false;
+
+  loadHome() {
+    this.home = true;
+    this.load();
+  }
   private request = 0;
   private timer?: ReturnType<typeof setInterval>;
 
@@ -100,7 +106,20 @@ export class ReadingStore {
     this.bookId = bookId;
     const request = ++this.request;
     this.ready.set(false);
-    this.api.summary(bookId).subscribe({
+    const source: Observable<ReadingSummary> = this.home
+      ? this.api.home().pipe(
+          map((home) => ({
+            home,
+            active:
+              home.session && home.session.sessionEnd == null
+                ? home.session
+                : undefined,
+            cycles: [],
+            count: 0,
+          })),
+        )
+      : this.api.summary(bookId);
+    source.subscribe({
       next: (data) => {
         if (request !== this.request) return;
         this.summary.set(data);

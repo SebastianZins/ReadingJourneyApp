@@ -114,3 +114,27 @@ p-select {
   display: flex;
   justify-content: center;
 }
+
+.short-label {
+  display: none;
+}
+@media (orientation: portrait) {
+  .filter-footer {
+    gap: 0.25rem;
+    button {
+      padding-inline: 0.125rem;
+      gap: 0.2rem;
+      font-size: 0.8rem;
+    }
+  }
+  @container (width < 17rem) {
+    .filter-footer:has(book-view-selector) {
+      .filter-label {
+        display: none;
+      }
+      .short-label {
+        display: inline;
+      }
+    }
+  }
+}
