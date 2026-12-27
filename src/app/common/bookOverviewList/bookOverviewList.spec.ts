@@ -1,3 +1,8 @@
+import { UserSettingsService } from "../../core/services/user/userSettings.service";
+import { EBookView } from "../../core/enums/bookView.enum";
+import { ETheme } from "../../core/enums/theme.enum";
+import { By } from "@angular/platform-browser";
+import { Tooltip } from "primeng/tooltip";
 import { TestBed } from "@angular/core/testing";
 import { expect, it, vi } from "vitest";
 import { BookOverviewListComponent } from "./bookOverviewList";
@@ -27,6 +32,59 @@ function setup() {
     root: fixture.nativeElement as HTMLElement,
   };
 }
+it("keeps temporary changes local and restores the default on re-entry", () => {
+  const { fixture, list, root, navigate } = setup();
+  const settings = TestBed.inject(UserSettingsService);
+  settings.load({ theme: ETheme.Dark, bookView: EBookView.List });
+  const save = vi.spyOn(settings, "setBookView");
+  list.overviewItems.set([book]);
+  fixture.detectChanges();
+  expect(
+    root.querySelector('[aria-label="Karten"]')?.getAttribute("aria-pressed"),
+  ).toBe("true");
+  root.querySelector<HTMLButtonElement>('[aria-label="Kacheln"]')!.click();
+  list.onSearch();
+  list.overviewItems.set([book, book]);
+  fixture.detectChanges();
+  expect(root.querySelectorAll(".cover-only")).toHaveLength(2);
+  expect(save).not.toHaveBeenCalled();
+  expect(navigate).not.toHaveBeenCalled();
+  fixture.destroy();
+  const next = TestBed.createComponent(BookOverviewListComponent);
+  next.componentInstance.overviewItems.set([book]);
+  next.detectChanges();
+  expect(next.nativeElement.querySelector(".list-view .compact")).toBeTruthy();
+});
+
+it("only shows view controls in the filter footer when there are results", () => {
+  const { fixture, list, root } = setup();
+  fixture.detectChanges();
+  expect(root.querySelector("book-view-selector")).toBeNull();
+  list.overviewItems.set([book]);
+  fixture.detectChanges();
+  const footer = root.querySelector(".search-wrapper > .filter-footer")!;
+  expect(footer.querySelectorAll("book-view-selector button")).toHaveLength(3);
+  const buttons = fixture.debugElement.queryAll(
+    By.css("book-view-selector button"),
+  );
+  expect(
+    buttons.map((button) => button.injector.get(Tooltip).content()),
+  ).toEqual(["Karten", "Kacheln", "Liste"]);
+  const expand = footer.querySelector<HTMLButtonElement>("button")!;
+  expect(expand.textContent).toContain("Mehr Suchoptionen");
+  expand.click();
+  fixture.detectChanges();
+  expect(expand.getAttribute("aria-expanded")).toBe("true");
+  expect(expand.textContent).toContain("Weniger Suchoptionen");
+  expect(footer.previousElementSibling?.classList.contains("filter-grid")).toBe(
+    true,
+  );
+  list.overviewItems.set([]);
+  fixture.detectChanges();
+  expect(root.querySelector("book-view-selector")).toBeNull();
+  expect(footer.contains(expand)).toBe(true);
+});
+
 it("forwards selection and only offers pagination with results", () => {
   const { fixture, list, root } = setup();
   const selected = vi.fn(),

@@ -5,9 +5,11 @@ import { SignOut } from "@primeicons/angular/sign-out";
 import { APP_CONSTANTS } from "../../app.constants";
 import { ButtonModule } from "primeng/button";
 
+import { TooltipModule } from "primeng/tooltip";
+
 @Component({
   selector: "app-navigation",
-  imports: [RouterLink, RouterLinkActive, SignOut, ButtonModule],
+  imports: [RouterLink, RouterLinkActive, SignOut, ButtonModule, TooltipModule],
   styleUrl: "./navigation.scss",
   host: { "[class.compact]": "!expanded()" },
   templateUrl: "./navigation.html",

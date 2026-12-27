@@ -1,5 +1,20 @@
+@let grid = view === views.Grid;
+@let list = view === views.List;
+@let title = bookData?.title || "[Kein Titel]";
 <div
 	class="card hoverable"
+	[class.book-card]="view === views.Card"
+	[class.cover-only]="grid"
+	[class.compact]="list"
+	[pTooltip]="grid ? title : undefined"
+	[tooltipDisabled]="!grid"
+	tooltipPosition="top"
+	[attr.aria-label]="grid ? title : null"
+	role="button"
+	tabindex="0"
+	(keydown.enter)="$event.preventDefault(); card.click()"
+	(keydown.space)="$event.preventDefault(); card.click()"
+	#card
 	(click)="bookData?.id ? itemClick.emit(bookData!.id) : {}"
 >
 	<div class="preview">
@@ -11,24 +26,49 @@
 			</div>
 		}
 	</div>
-	<div>
-		@if (bookData?.authors && bookData.authors.length > 0) {
-			<small>
-				@for (author of bookData.authors; track $index; let last = $last) {
-					{{ author }}
-					@if (!last) {
-						,
+	@if (!grid) {
+		<div
+			class="details"
+			[pTooltip]="list ? undefined : cardText"
+			[tooltipDisabled]="list"
+			tooltipPosition="top"
+			[showDelay]="500"
+		>
+			@if (bookData?.authors?.length) {
+				<small>{{ bookData?.authors?.join(", ") }}</small>
+			}
+			<h2>{{ title }}</h2>
+			@if (bookData?.subtitle) {
+				<h3>{{ bookData?.subtitle }}</h3>
+			}
+			@if (list && bookData) {
+				<div class="metadata">
+					@if (bookData.publishedDate) {
+						<span>{{ bookData.publishedDate.slice(0, 4) }}</span>
 					}
-				}
-			</small>
-		}
-		@if (bookData?.title) {
-			<h2>{{ bookData.title }}</h2>
-		} @else {
-			[Kein Titel]
-		}
-		@if (bookData?.subtitle) {
-			<h3>{{ bookData.subtitle }}</h3>
-		}
-	</div>
+					@if (bookData.readPages != null) {
+						<span
+							>{{ bookData.readPages
+							}}{{
+								bookData.totalPages > 0 ? " / " + bookData.totalPages : ""
+							}}
+							Seiten gelesen</span
+						>
+					} @else if (bookData.totalPages > 0) {
+						<span>{{ bookData.totalPages }} Seiten</span>
+					}
+					@if (bookData.finished != null) {
+						<span>Gelesen</span>
+					} @else if (bookData.status != null) {
+						<span>{{ statuses[bookData.status] }}</span>
+					}
+					@if (bookData.rating != null) {
+						<span class="rating" aria-label="Meine Bewertung"
+							>★ {{ bookData.rating }}</span
+						>
+					}
+				</div>
+			}
+		</div>
+	}
 </div>

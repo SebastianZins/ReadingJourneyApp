@@ -5,6 +5,8 @@ import { BusyIconService } from "./core/services/busyIcon.service";
 import { UserService } from "./core/services/user/user.service";
 import { provideRouter, Router } from "@angular/router";
 import { APP_CONSTANTS } from "./app.constants";
+import { By } from "@angular/platform-browser";
+import { Tooltip } from "primeng/tooltip";
 import { TestBed } from "@angular/core/testing";
 import { Login } from "./features/login/login";
 import { MessageService } from "primeng/api";
@@ -171,12 +173,18 @@ it("links to all signed-in pages and toggles the sidebar", () => {
   const logout = nav.querySelector<HTMLButtonElement>(
     '[aria-label="Ausloggen"]',
   )!;
+  const hint = f.debugElement
+    .query(By.css(".minimize-btn"))
+    .injector.get(Tooltip);
+  expect(hint.content()).toBe("Navigation minimieren");
+  expect(nav.querySelector("[title]")).toBeNull();
   expect(toggle.classList.contains("p-button-sm")).toBe(true);
   expect(logout.classList.contains("p-button-sm")).toBe(true);
   expect(toggle.getAttribute("aria-expanded")).toBe("true");
   toggle.click();
   f.detectChanges();
   expect(nav.classList.contains("compact")).toBe(true);
+  expect(hint.content()).toBe("Navigation erweitern");
   expect(toggle.getAttribute("aria-expanded")).toBe("false");
   toggle.click();
   f.detectChanges();

@@ -1,0 +1,77 @@
+div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  justify-content: center;
+}
+button {
+  background: var(--background);
+  color: inherit;
+  font: inherit;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  padding: 0.6rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  &:hover,
+  &[aria-pressed="true"] {
+    border-color: var(--primary-ink);
+    background: color-mix(in srgb, var(--background), var(--primary) 14%);
+  }
+  &[aria-pressed="true"] {
+    color: var(--primary-ink);
+    box-shadow: inset 0 0 0 1px currentColor;
+  }
+  &:disabled {
+    cursor: wait;
+  }
+}
+svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.previews {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(0.35rem, 2vw, 0.875rem);
+
+  button {
+    flex-direction: column;
+    padding: 0.875rem 0.125rem;
+    gap: 0.625rem;
+    font-size: clamp(0.8rem, 3.5vw, 0.95rem);
+    font-weight: 550;
+    border-radius: 0.875rem;
+  }
+
+  .sample {
+    width: min(90%, 6rem);
+    height: auto;
+    stroke-width: 3;
+    color: var(--muted);
+  }
+  rect {
+    fill: currentColor;
+    stroke: none;
+    opacity: 0.7;
+  }
+  .frame {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+  }
+  [aria-pressed="true"] .sample {
+    color: var(--primary-ink);
+  }
+}

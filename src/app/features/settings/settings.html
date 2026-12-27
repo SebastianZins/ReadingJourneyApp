@@ -1,6 +1,50 @@
-<section class="page-section centered">
+<section class="page-section">
 	<h1>Einstellungen</h1>
-	<button pButton (click)="theme.toggle()">
-		{{ theme.dark() ? "Hellen Modus aktivieren" : "Dunklen Modus aktivieren" }}
-	</button>
+	<div class="preference">
+		<h2>Standardansicht</h2>
+		<p>So öffnen sich Suche und Bibliothek.</p>
+		<book-view-selector
+			[labels]="true"
+			[value]="settings.bookView()"
+			[disabled]="settings.saving()"
+			(valueChange)="settings.setBookView($event)"
+		/>
+	</div>
+	<div class="preference">
+		<h2>Farbschema</h2>
+		<div class="themes" role="group" aria-label="Farbschema">
+			<button
+				type="button"
+				[attr.aria-pressed]="!theme.dark()"
+				[disabled]="settings.saving()"
+				(click)="theme.dark() && theme.toggle()"
+			>
+				<svg viewBox="0 0 24 24" aria-hidden="true">
+					<circle cx="12" cy="12" r="4" />
+					<path
+						d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"
+					/>
+				</svg>
+				Hell
+			</button>
+			<button
+				type="button"
+				[attr.aria-pressed]="theme.dark()"
+				[disabled]="settings.saving()"
+				(click)="!theme.dark() && theme.toggle()"
+			>
+				<svg viewBox="0 0 24 24" aria-hidden="true">
+					<path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z" />
+				</svg>
+				Dunkel
+			</button>
+		</div>
+	</div>
+	<p class="save-state" role="status">
+		{{
+			settings.saving()
+				? "Wird gespeichert …"
+				: "Änderungen werden automatisch gespeichert."
+		}}
+	</p>
 </section>

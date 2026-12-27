@@ -1,3 +1,18 @@
+.page-section {
+  max-width: 100%;
+  width: min(100%, 44rem);
+
+  &.full {
+    width: 100%;
+  }
+}
+
+@media (width < 48rem) {
+  .page-section {
+    padding: 0.875rem;
+  }
+}
+
 .page-content-wrapper {
   display: flex;
   flex-direction: column;

@@ -1,0 +1,43 @@
+<div [class.previews]="labels()" role="group" aria-label="Buchansicht">
+	@for (option of options; track option.view) {
+		<button
+			type="button"
+			[disabled]="disabled()"
+			[pTooltip]="option.label"
+			tooltipPosition="top"
+			[attr.aria-label]="option.label"
+			[attr.aria-pressed]="value() === option.view"
+			(click)="valueChange.emit(option.view)"
+		>
+			@if (labels()) {
+				<svg class="sample" viewBox="0 0 86 54" aria-hidden="true">
+					@switch (option.view) {
+						@case (views.Card) {
+							<rect x="7" y="6" width="72" height="42" rx="5" class="frame" />
+							<rect x="13" y="12" width="20" height="30" rx="2" />
+							<path d="M41 19h26 M41 26h20 M41 35h13" />
+						}
+						@case (views.Grid) {
+							@for (x of [7, 33, 59]; track x) {
+								<rect [attr.x]="x" y="10" width="20" height="34" rx="2" />
+							}
+						}
+						@case (views.List) {
+							@for (y of [5, 21, 37]; track y) {
+								<g [attr.transform]="'translate(10 ' + y + ')'">
+									<rect width="9" height="12" rx="1" />
+									<path d="M16 3h47 M16 9h30" />
+								</g>
+							}
+						}
+					}
+				</svg>
+				{{ option.label }}
+			} @else {
+				<svg viewBox="0 0 24 24" aria-hidden="true">
+					<path [attr.d]="option.path" />
+				</svg>
+			}
+		</button>
+	}
+</div>

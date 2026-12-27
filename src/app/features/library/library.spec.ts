@@ -28,6 +28,9 @@ describe("Library", () => {
   });
 
   it("loads the full library in creation order", () => {
+    expect(fixture.nativeElement.querySelector("h1").textContent).toBe(
+      "Bibliothek",
+    );
     expect(getLibraryItems).toHaveBeenCalledExactlyOnceWith(
       "createdAt",
       true,

@@ -3,6 +3,8 @@
 		<p-iconfield>
 			<input
 				pInputText
+				aria-label="Bücher suchen"
+				placeholder="Bücher suchen"
 				[(ngModel)]="searchQueryData.search"
 				(keydown.enter)="onSearch()"
 			/>
@@ -25,22 +27,7 @@
 			severity="secondary"
 			(click)="clearSearch()"
 		>
-			<svg data-p-icon="times"></svg> Filter Löschen
-		</button>
-	</div>
-	<div>
-		<button
-			pButton
-			variant="text"
-			severity="secondary"
-			size="small"
-			(click)="changeShowAllFilterOptions()"
-		>
-			@if (showAllFilterOptions()) {
-				Klicke für mehr Suchoptionen
-			} @else {
-				Klicke um weitere Suchoptionen auszublenden
-			}
+			<svg data-p-icon="times"></svg> Filter löschen
 		</button>
 	</div>
 	@if (showAllFilterOptions()) {
@@ -59,7 +46,7 @@
 				</p-select>
 			</div>
 			<div class="label-and-input">
-				<label pLabel for="title">Title / Untertitel:</label>
+				<label pLabel for="title">Titel / Untertitel:</label>
 				<p-iconfield>
 					<input
 						pInputText
@@ -76,7 +63,7 @@
 				</p-iconfield>
 			</div>
 			<div class="label-and-input">
-				<label pLabel for="author">Author:</label>
+				<label pLabel for="author">Autor:</label>
 				<p-iconfield>
 					<input
 						pInputText
@@ -142,10 +129,38 @@
 			</div>
 		</div>
 	}
+	<div class="filter-footer">
+		<button
+			pButton
+			variant="text"
+			severity="secondary"
+			size="small"
+			[attr.aria-expanded]="showAllFilterOptions()"
+			(click)="changeShowAllFilterOptions()"
+		>
+			{{
+				showAllFilterOptions() ? "Weniger Suchoptionen" : "Mehr Suchoptionen"
+			}}
+			<svg viewBox="0 0 16 16" aria-hidden="true">
+				<path d="m3 6 5 5 5-5" />
+			</svg>
+		</button>
+		@if (overviewItems()?.length) {
+			<book-view-selector [value]="view()" (valueChange)="view.set($event)" />
+		}
+	</div>
 </div>
-<div class="search-list">
+<div
+	class="search-list"
+	[class.grid-view]="view() === views.Grid"
+	[class.list-view]="view() === views.List"
+>
 	@for (book of overviewItems() ?? []; track $index) {
-		<book-overview-item (itemClick)="itemClick.emit($event)" [bookData]="book">
+		<book-overview-item
+			[view]="view()"
+			(itemClick)="itemClick.emit($event)"
+			[bookData]="book"
+		>
 		</book-overview-item>
 	}
 </div>

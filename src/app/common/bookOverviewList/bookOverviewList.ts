@@ -1,3 +1,6 @@
+import { BookViewSelector } from "../bookViewSelector/bookViewSelector";
+import { UserSettingsService } from "../../core/services/user/userSettings.service";
+import { EBookView } from "../../core/enums/bookView.enum";
 import {
   WritableSignal,
   EventEmitter,
@@ -39,12 +42,15 @@ import { Router } from "@angular/router";
     TimesIcon,
     IconFieldModule,
     BookPreviewComponent,
+    BookViewSelector,
   ],
   selector: "book-overview-list",
   styleUrl: "./bookOverviewList.scss",
   templateUrl: "./bookOverviewList.html",
 })
 export class BookOverviewListComponent {
+  protected readonly views = EBookView;
+  protected readonly view = signal(inject(UserSettingsService).bookView());
   public languages = APP_CONSTANTS.LANGUAGES;
 
   @Input() public showAllFilterOptions = signal(false);

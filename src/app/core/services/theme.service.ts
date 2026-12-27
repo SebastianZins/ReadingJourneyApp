@@ -1,17 +1,13 @@
-import { APP_CONSTANTS } from "../../app.constants";
-import { Injectable, signal } from "@angular/core";
+import { computed, inject, Injectable } from "@angular/core";
+import { ETheme } from "../enums/theme.enum";
+import { UserSettingsService } from "./user/userSettings.service";
 
 @Injectable({ providedIn: "root" })
 export class ThemeService {
-	readonly dark = signal(document.documentElement.classList.contains("app-dark"));
+  private readonly settings = inject(UserSettingsService);
+  readonly dark = computed(() => this.settings.theme() === ETheme.Dark);
 
-	toggle() {
-		this.dark.update((d) => !d);
-		document.documentElement.classList.toggle("app-dark", this.dark());
-		try {
-			localStorage.setItem(APP_CONSTANTS.SETTINGS.theme, this.dark() ? "dark" : "light");
-		} catch {
-			/* Storage is optional */
-		}
-	}
+  toggle() {
+    this.settings.toggleTheme();
+  }
 }

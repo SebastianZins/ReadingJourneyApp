@@ -23,6 +23,7 @@ export class APP_CONSTANTS {
 
   public static readonly API = {
     base: this.API_BASE,
+    userSettings: this.API_BASE + "users/me/settings",
     xsrf: this.API_BASE + "auth/xsrf",
     check: this.API_BASE + "auth/check",
     login: this.API_BASE + "auth/login",

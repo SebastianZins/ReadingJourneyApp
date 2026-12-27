@@ -15,6 +15,7 @@ import { APP_CONSTANTS } from "../../../app.constants";
 import { BusyIconService } from "../busyIcon.service";
 import { defer, Subject, firstValueFrom } from "rxjs";
 import { HttpService } from "../http/http.service";
+import { UserSettingsService } from "../user/userSettings.service";
 import { UserService } from "../user/user.service";
 import { Router } from "@angular/router";
 
@@ -34,6 +35,7 @@ export class AuthService {
   private readonly busyIcon = inject(BusyIconService);
   private initialization?: Promise<void>;
   private _router = inject(Router);
+  private readonly settings = inject(UserSettingsService);
   private _userService = inject(UserService);
   private _notificationsService = inject(NotificationService);
   private _destroyRef = inject(DestroyRef);
@@ -57,6 +59,11 @@ export class AuthService {
     this._userService.set(
       result.status === "authenticated" ? result.user : null,
     );
+    if (result.status === "authenticated") {
+      this.settings.load(result.settings);
+    } else {
+      this.settings.reset();
+    }
     this.state.set(result.status);
   }
 

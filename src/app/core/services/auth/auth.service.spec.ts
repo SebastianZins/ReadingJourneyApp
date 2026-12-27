@@ -31,6 +31,9 @@ import { IBookSearchQuery } from "../../models/books/bookSearch/bookSearchQuery.
 import { BookSearchService } from "../bookSearch/bookSearch.service";
 import { BusyIconService } from "../busyIcon.service";
 import { UserService } from "../user/user.service";
+import { UserSettingsService } from "../user/userSettings.service";
+import { ETheme } from "../../enums/theme.enum";
+import { EBookView } from "../../enums/bookView.enum";
 import { AuthService } from "./auth.service";
 
 const user = {
@@ -39,7 +42,8 @@ const user = {
   mail: "test@example.org",
   mfaActive: true,
 };
-const success = { status: "authenticated", user };
+const settings = { bookView: EBookView.List, theme: ETheme.Light };
+const success = { status: "authenticated", user, settings };
 const credentials = { mail: user.mail, password: "test", rememberMe: true };
 const denied = { status: 401, statusText: "Unauthorized" };
 let auth: AuthService,
@@ -93,6 +97,7 @@ it("guards both routes and restores the profile once", async () => {
   expect(guard(guestGuard)).toBe(true);
   await start();
   expect(TestBed.inject(UserService).currentUser()).toEqual(user);
+  expect(TestBed.inject(UserSettingsService).bookView()).toBe(EBookView.List);
   expect(guard(authGuard)).toBe(true);
   expect(guard(guestGuard).toString()).toBe("/home");
 });
@@ -142,6 +147,7 @@ it("does not grant access before MFA succeeds", async () => {
   const verify = auth.verifyMfa("123456");
   http.expectOne(APP_CONSTANTS.API.verify).flush(success);
   await verify;
+  expect(TestBed.inject(UserSettingsService).bookView()).toBe(EBookView.List);
   expect(auth.isAuthenticated()).toBe(true);
   expect(router.navigateByUrl).toHaveBeenCalledWith("/home", {
     replaceUrl: true,
@@ -177,10 +183,14 @@ it("logs in directly and clears user on logout", async () => {
   const login = auth.login(credentials);
   http.expectOne(APP_CONSTANTS.API.login).flush(success);
   await login;
+  const preferences = TestBed.inject(UserSettingsService);
+  expect(preferences.bookView()).toBe(EBookView.List);
+  expect(preferences.theme()).toBe(ETheme.Light);
   expect(auth.isAuthenticated()).toBe(true);
   const logout = auth.logout();
   http.expectOne(APP_CONSTANTS.API.logout).flush(null);
   await logout;
+  expect(preferences.bookView()).toBe(EBookView.Card);
   expect(TestBed.inject(UserService).currentUser()).toBeNull();
 });
 
