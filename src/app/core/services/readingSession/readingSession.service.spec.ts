@@ -24,6 +24,13 @@ describe("ReadingSessionService", () => {
 
   afterEach(() => http.verify());
 
+  it("retrieves home data with one authenticated API request",async()=>{
+    const result=firstValueFrom(readingSessions.home());
+    const response={session:null,sessionBook:null,books:[]};
+    http.expectOne({method:"GET",url:APP_CONSTANTS.API.readingSession+"/home"}).flush(response);
+    expect(await result).toEqual(response);
+  });
+
   it("posts the reading session filter using the provider book ID", async () => {
     const query = { bookId: "G::dune", onlyRunning: true };
     const result = firstValueFrom(readingSessions.getSessions(query));

@@ -56,7 +56,7 @@ beforeEach(() => {
       provideRouter(routes),
       {
         provide: ReadingSessionService,
-        useValue: { change, summary, getSessions },
+        useValue: { change, summary, getSessions,home:()=>of({session:null,sessionBook:null,books:[]}) },
       },
       { provide: AuthService, useValue: { isAuthenticated: () => true } },
       { provide: BookSearchService, useValue: { getBookDetails } },
