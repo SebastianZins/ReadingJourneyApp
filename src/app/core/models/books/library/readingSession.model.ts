@@ -1,3 +1,4 @@
+import { EReadingStatus } from "../../../enums/readingStatus.enum";
 export interface IReadingSession {
   id: string;
   createdAt: number;
@@ -9,5 +10,37 @@ export interface IReadingSession {
   sessionStartPage: number;
   sessionEnd: number | null;
   sessionEndPage: number | null;
-  isPaused: boolean;
+  pagesRead: number;
+  cycleId?: string;
+}
+
+export interface ReadingCycle {
+  id: string;
+  bookId: string;
+  status: EReadingStatus;
+  readPages: number;
+  started: number;
+  finished?: number;
+  totalReadingTime: number;
+  allTimeDuration?: number;
+  lastRead?: number;
+  lastDuration: number;
+  positivePages: number;
+  sessionCount: number;
+}
+export interface ReadingSummary {
+  active?: IReadingSession;
+  cycles: ReadingCycle[];
+  count: number;
+}
+export interface ReadingAction {
+  action: "start" | "stop" | "edit" | "manual" | "delete" | "status";
+  bookId: string;
+  sessionId?: string;
+  version?: number;
+  pages?: number;
+  start?: number;
+  end?: number;
+  status?: EReadingStatus;
+  newCycle?: boolean;
 }

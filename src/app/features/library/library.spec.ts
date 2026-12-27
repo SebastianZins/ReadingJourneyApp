@@ -1,5 +1,7 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { describe, beforeEach, it, expect, vi } from "vitest";
+import { Select } from "primeng/select";
+import { By } from "@angular/platform-browser";
 import { LibraryComponent } from "./library";
 import { provideRouter } from "@angular/router";
 import { RouterTestingHarness } from "@angular/router/testing";
@@ -25,6 +27,55 @@ describe("Library", () => {
     fixture = TestBed.createComponent(LibraryComponent);
     component = fixture.componentInstance;
     await fixture.whenStable();
+  });
+
+  it("passes library sort options to the advanced controls and reloads without a search term", async () => {
+    const controls = () =>
+      fixture.debugElement
+        .queryAll(By.directive(Select))
+        .map((element) => element.componentInstance as Select);
+    expect(controls()).toHaveLength(0);
+    component.bookOverviewList.changeShowAllFilterOptions();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const fields = controls().find((input) => input.inputId() === "orderBy")!;
+    const directions = controls().find(
+      (input) => input.inputId() === "orderAscending",
+    )!;
+    const options = fields.options()!;
+    expect(options.map((option) => option.value)).toEqual(
+      expect.arrayContaining([
+        "createdAt",
+        "updatedAt",
+        "lastRead",
+        "publishedDate",
+      ]),
+    );
+    expect(options.map((option) => option.value)).not.toContain("relevance");
+    vi.spyOn(
+      component.bookOverviewList,
+      "updateQueryParamMap",
+    ).mockImplementation(() => {});
+    fields.onOptionSelect(
+      new MouseEvent("click"),
+      options.find((option) => option.value === "lastRead"),
+    );
+    expect(getLibraryItems).toHaveBeenLastCalledWith("lastRead", true, {});
+    directions.onOptionSelect(
+      new MouseEvent("click"),
+      directions.options()![1],
+    );
+    expect(getLibraryItems).toHaveBeenLastCalledWith("lastRead", false, {});
+  });
+
+  it("restores sorting without filters from the route", async () => {
+    const harness = await RouterTestingHarness.create();
+    const library = await harness.navigateByUrl(
+      "/library;orderBy=updatedAt;orderAscending=false",
+      LibraryComponent,
+    );
+    expect(library.showAllFilterOptions()).toBe(true);
+    expect(getLibraryItems).toHaveBeenLastCalledWith("updatedAt", false, {});
   });
 
   it("loads the full library in creation order", () => {
@@ -57,8 +108,8 @@ describe("Library", () => {
       component.bookOverviewList,
       "updateQueryParamMap",
     ).mockImplementation(() => {});
-    component.orderBy.set("title");
-    component.orderAscending.set(false);
+    component.sorting.orderBy.set("title");
+    component.sorting.orderAscending.set(false);
     component.onSearch({ author: "Herbert" });
     await fixture.whenStable();
     expect(getLibraryItems).toHaveBeenLastCalledWith("title", false, {

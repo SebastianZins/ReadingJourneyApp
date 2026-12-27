@@ -1,0 +1,36 @@
+:host {
+  display: grid;
+  min-width: 0;
+  gap: 0.65rem;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.875rem;
+}
+.progress,
+.facts,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+p-metergroup {
+  display: block;
+  flex: 1;
+  min-width: 0;
+}
+.facts,
+.actions {
+  flex-wrap: wrap;
+}
+.facts {
+  color: var(--muted);
+  gap: 0.35rem 1rem;
+}
+.live {
+  color: var(--p-primary-color);
+}
+button {
+  min-height: 2.75rem;
+  padding-inline: 0.5rem;
+  font-size: 0.875rem;
+  flex: 1 1 auto;
+}

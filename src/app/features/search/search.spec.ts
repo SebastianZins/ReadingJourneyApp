@@ -1,3 +1,5 @@
+import { EReadingStatus } from "../../core/enums/readingStatus.enum";
+import { LibraryService } from "../../core/services/library/library.service";
 import { BookSearchService } from "../../core/services/bookSearch/bookSearch.service";
 import { IBookDetails } from "../../core/models/books/bookSearch/bookDetails.model";
 import { RouterTestingHarness } from "@angular/router/testing";
@@ -16,6 +18,126 @@ function book(googleId: string, title: string): IBookDetails {
     title,
   };
 }
+
+it("sorts all loaded pages together, including after a direction change", async () => {
+  const first = book("b", "Beta");
+  const second = book("z", "Zulu");
+  const third = book("a", "Alpha");
+  const searchForBooks = vi
+    .fn()
+    .mockReturnValueOnce(of([first, second]))
+    .mockReturnValueOnce(of([third, first]));
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([{ path: "search", component: SearchComponent }]),
+      { provide: BookSearchService, useValue: { searchForBooks } },
+    ],
+  });
+  const harness = await RouterTestingHarness.create();
+  const search = await harness.navigateByUrl(
+    "/search;search=Test;orderBy=title;orderAscending=false",
+    SearchComponent,
+  );
+  expect(search.showAllFilterOptions()).toBe(true);
+  expect(search.overviewItems()).toEqual([second, first]);
+  search.loadMore();
+  expect(search.overviewItems()).toEqual([second, first, third]);
+  search.sorting.orderAscending.set(true);
+  expect(search.overviewItems()).toEqual([third, first, second]);
+  search.sorting.orderBy.set("relevance");
+  expect(search.overviewItems()).toEqual([first, second, third]);
+  expect(searchForBooks).toHaveBeenCalledTimes(2);
+});
+
+it("includes unsaved and explicitly unread search hits and leaves the original data intact", async () => {
+  const unsaved = book("a", "Unsaved");
+  const unread = { ...book("b", "Unread"), status: EReadingStatus.Unread };
+  const reading = { ...book("c", "Reading"), status: EReadingStatus.Reading };
+  const searchForBooks = vi
+    .fn()
+    .mockReturnValue(of([unsaved, unread, reading]));
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([{ path: "search", component: SearchComponent }]),
+      { provide: BookSearchService, useValue: { searchForBooks } },
+    ],
+  });
+  const harness = await RouterTestingHarness.create();
+  const search = await harness.navigateByUrl(
+    "/search;search=Test;status=0",
+    SearchComponent,
+  );
+  expect(search.showAllFilterOptions()).toBe(true);
+  expect(search.overviewItems()).toEqual([unsaved, unread]);
+  expect(unsaved.status).toBeUndefined();
+  search.onSearch({ search: "Test", status: EReadingStatus.Reading });
+  expect(search.overviewItems()).toEqual([reading]);
+  search.onSearch({ search: "Test" });
+  expect(search.overviewItems()).toEqual([unsaved, unread, reading]);
+});
+
+it("keeps paging after a page without status matches and stops after an empty response", async () => {
+  const paused = { ...book("b", "Paused"), status: EReadingStatus.Paused };
+  const searchForBooks = vi
+    .fn()
+    .mockReturnValueOnce(of([book("a", "Other")]))
+    .mockReturnValueOnce(of([paused, book("c", "More")]))
+    .mockReturnValueOnce(of([]));
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([{ path: "search", component: SearchComponent }]),
+      { provide: BookSearchService, useValue: { searchForBooks } },
+    ],
+  });
+  const harness = await RouterTestingHarness.create();
+  const search = await harness.navigateByUrl(
+    "/search;search=Test;status=2",
+    SearchComponent,
+  );
+  await harness.fixture.whenStable();
+  expect(search.overviewItems()).toEqual([]);
+  expect(
+    harness.routeNativeElement!.querySelector('[role="status"]')?.textContent,
+  ).toContain("bisher geladenen Büchern");
+  expect(
+    harness.routeNativeElement!.querySelector("book-view-selector"),
+  ).toBeNull();
+  harness
+    .routeNativeElement!.querySelector<HTMLButtonElement>(
+      ".load-more-button-wrapper button",
+    )!
+    .click();
+  expect(search.overviewItems()).toEqual([paused]);
+  search.loadMore();
+  expect(search.canLoadMore()).toBe(false);
+  expect(search.overviewItems()).toEqual([paused]);
+});
+
+it("uses the library for a status-only search without Google paging", async () => {
+  const canceled = {
+    ...book("a", "Canceled"),
+    status: EReadingStatus.Canceled,
+  };
+  const getLibraryItems = vi.fn().mockReturnValue(of([canceled]));
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([{ path: "search", component: SearchComponent }]),
+      { provide: LibraryService, useValue: { getLibraryItems } },
+    ],
+  });
+  const harness = await RouterTestingHarness.create();
+  const search = await harness.navigateByUrl(
+    "/search;status=3",
+    SearchComponent,
+  );
+  expect(getLibraryItems).toHaveBeenCalledWith(
+    "createdAt",
+    true,
+    expect.objectContaining({ status: EReadingStatus.Canceled }),
+  );
+  expect(search.overviewItems()).toEqual([canceled]);
+  expect(search.canLoadMore()).toBe(false);
+});
 
 it("restores a search from the route without changing the URL", async () => {
   const searchForBooks = vi.fn().mockReturnValue(of([]));

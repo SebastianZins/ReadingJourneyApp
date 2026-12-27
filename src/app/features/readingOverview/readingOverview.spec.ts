@@ -1,43 +1,154 @@
-import { provideRouter } from "@angular/router";
-import { RouterTestingHarness } from "@angular/router/testing";
-import { routes } from "../../app.routes";
-import { AuthService } from "../../core/services/auth/auth.service";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { TestBed } from "@angular/core/testing";
+import { provideRouter, Router } from "@angular/router";
+import { By } from "@angular/platform-browser";
+import { beforeEach, it, expect, vi } from "vitest";
+import { of } from "rxjs";
+import { LibraryComponent } from "../library/library";
 import { ReadingOverviewComponent } from "./readingOverview";
-import { describe, expect, beforeEach, it } from "vitest";
+import { LibraryService } from "../../core/services/library/library.service";
+import { ReadingSessionService } from "../../core/services/readingSession/readingSession.service";
+import { duration } from "../../common/reading/readingStore";
+import { IBookDetails } from "../../core/models/books/bookSearch/bookDetails.model";
 
-describe("ReadingOverviewComponent", () => {
-  let component: ReadingOverviewComponent;
-  let fixture: ComponentFixture<ReadingOverviewComponent>;
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [ReadingOverviewComponent],
-    }).compileComponents();
-
-    fixture = TestBed.createComponent(ReadingOverviewComponent);
-    component = fixture.componentInstance;
-    await fixture.whenStable();
-  });
-
-  it("should create", () => {
-    expect(component).toBeTruthy();
-    expect(fixture.nativeElement.querySelector("p")?.textContent).toContain(
-      "reading-overview",
+const book: IBookDetails = {
+  id: "a",
+  title: "Dune",
+  authors: [],
+  categories: [],
+  status: 1,
+  totalPages: 100,
+  readPages: 25,
+};
+const active = {
+  bookId: "b",
+  sessionStart: Date.now(),
+  sessionStartPage: 7,
+  id: "abc",
+  updatedAt: 2,
+};
+const change = vi.fn(),
+  getLibraryItems = vi.fn();
+beforeEach(() => {
+  change.mockReset().mockReturnValue(of(undefined));
+  getLibraryItems
+    .mockReset()
+    .mockReturnValue(
+      of([
+        book,
+        { ...book, id: "b", title: "B" },
+        { ...book, id: "c", isHidden: true },
+        { ...book, id: "d", status: 2 },
+      ]),
     );
-  });
-});
-
-it("opens the signed-in reading placeholder at /read", async () => {
   TestBed.configureTestingModule({
+    imports: [ReadingOverviewComponent],
     providers: [
-      provideRouter(routes),
-      { provide: AuthService, useValue: { isAuthenticated: () => true } },
+      provideRouter([]),
+      { provide: LibraryService, useValue: { getLibraryItems } },
+      {
+        provide: ReadingSessionService,
+        useValue: {
+          summary: () => of({ cycles: [], active, count: 0 }),
+          change,
+        },
+      },
     ],
   });
-  const harness = await RouterTestingHarness.create("/read");
-  expect(harness.routeNativeElement?.querySelector("h1")?.textContent).toBe(
-    "Lesen",
+});
+it("loads reading books across languages, pins the active book and navigates to details", () => {
+  const fixture = TestBed.createComponent(ReadingOverviewComponent);
+  fixture.detectChanges();
+  const list: LibraryComponent = fixture.debugElement.query(
+    By.directive(LibraryComponent),
+  ).componentInstance;
+  expect(getLibraryItems).toHaveBeenCalledWith(
+    "lastRead",
+    false,
+    expect.objectContaining({ language: undefined, status: 1 }),
   );
-  expect(harness.routeNativeElement?.textContent).toContain("Lesesitzungen");
+  expect(list.displayed()?.map((x) => x.id)).toEqual(["b", "a"]);
+  expect(fixture.nativeElement.textContent).toContain("25 %");
+  expect(fixture.nativeElement.textContent).toContain("Session stoppen");
+  const navigate = vi
+    .spyOn(TestBed.inject(Router), "navigate")
+    .mockResolvedValue(true);
+  fixture.nativeElement.querySelector("book-overview-item .card").click();
+  expect(navigate).toHaveBeenCalledWith(["bookDetails", { id: "b" }]);
+  expect(duration(90061000)).toBe("25:01:01");
+});
+it.each([true, false])(
+  "requires explicit switching and closes the old session first, discard=%s",
+  async (discard) => {
+    const fixture = TestBed.createComponent(ReadingOverviewComponent);
+    fixture.detectChanges();
+    const store = fixture.componentInstance.reading;
+    store.begin({ ...book, id: "b" });
+    expect(store.modal()).toBeNull();
+    store.begin(book);
+    expect(store.modal()).toBe("switch");
+    expect(change).not.toHaveBeenCalled();
+    store.pages = -2;
+    await store.submit(discard);
+    expect(change.mock.calls[0][0]).toMatchObject({
+      action: discard ? "delete" : "stop",
+      bookId: "b",
+      version: 2,
+    });
+    expect(change.mock.calls[1][0]).toMatchObject({
+      action: "start",
+      bookId: "a",
+    });
+  },
+);
+it("validates manual entries and accepts zero pages", async () => {
+  const fixture = TestBed.createComponent(ReadingOverviewComponent);
+  fixture.detectChanges();
+  const store = fixture.componentInstance.reading;
+  store.open("manual", book);
+  await store.submit();
+  expect(change).not.toHaveBeenCalled();
+  store.pages = 0;
+  await store.submit();
+  expect(change).toHaveBeenCalledWith(
+    expect.objectContaining({ action: "manual", pages: 0 }),
+  );
+});
+
+it("converts a target page into a signed change and preserves the preview when switching modes", async () => {
+  const fixture = TestBed.createComponent(ReadingOverviewComponent);
+  fixture.detectChanges();
+  const store = fixture.componentInstance.reading;
+  store.open("stop", { ...book, id: "b" }, store.active());
+  store.pages = 3;
+  store.setPosition(true);
+  expect(store.pages).toBe(10);
+  store.pages = 5;
+  expect(store.delta).toBe(-2);
+  await store.submit();
+  expect(change).toHaveBeenCalledWith(
+    expect.objectContaining({ action: "stop", bookId: "b", pages: -2 }),
+  );
+});
+it("can finish directly in the stop dialog with one request", async () => {
+  const fixture = TestBed.createComponent(ReadingOverviewComponent);
+  fixture.detectChanges();
+  const store = fixture.componentInstance.reading;
+  store.open("stop", { ...book, id: "b" }, store.active());
+  store.setPosition(true);
+  store.setFinished(true);
+  expect(store.pages).toBe(100);
+  await store.submit();
+  expect(change).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ action: "stop", status: 4, pages: 93 }),
+  );
+  expect(store.modal()).toBeNull();
+});
+it("offers completion at the last page if it was not selected", async () => {
+  const fixture = TestBed.createComponent(ReadingOverviewComponent);
+  fixture.detectChanges();
+  const store = fixture.componentInstance.reading;
+  store.open("stop", { ...book, id: "b" }, store.active());
+  store.pages = 93;
+  await store.submit();
+  expect(store.modal()).toBe("finish");
 });

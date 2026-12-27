@@ -1,5 +1,9 @@
 import { IReadingSessionQuery } from "../../models/books/library/readingSession.Query.model";
-import { IReadingSession } from "../../models/books/library/readingSession.model";
+import {
+  IReadingSession,
+  ReadingSummary,
+  ReadingAction,
+} from "../../models/books/library/readingSession.model";
 import { APP_CONSTANTS } from "../../../app.constants";
 import { BusyIconService } from "../busyIcon.service";
 import { inject, Injectable } from "@angular/core";
@@ -12,6 +16,18 @@ export class ReadingSessionService {
   private readonly _http = inject(HttpService);
   private readonly busyIcon = inject(BusyIconService);
 
+  summary(bookId?: string) {
+    return this._http.get<ReadingSummary>(
+      APP_CONSTANTS.API.readingSession + "/summary",
+      bookId ? new HttpParams().set("bookId", bookId) : new HttpParams(),
+    );
+  }
+  change(action: ReadingAction) {
+    return this._http.post<void>(
+      APP_CONSTANTS.API.readingSession + "/action",
+      action,
+    );
+  }
   public getSessions(
     query: IReadingSessionQuery = {},
   ): Observable<IReadingSession[]> {

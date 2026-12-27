@@ -1,0 +1,166 @@
+@let mode = store.modal();
+@if (mode) {
+	<p-dialog
+		[header]="titles[mode]"
+		[visible]="true"
+		(visibleChange)="store.modal.set(null)"
+		[modal]="true"
+		[draggable]="false"
+		[resizable]="false"
+		[style]="{ width: 'min(94vw, 29rem)' }"
+	>
+		<form (ngSubmit)="store.submit()">
+			@if (mode === "remove") {
+				<p>
+					Alle deine Lesesessions, Lesedurchgänge, Statistiken, Kommentare und
+					Bewertungen zu diesem Buch werden endgültig gelöscht.
+				</p>
+				<button
+					type="button"
+					pButton
+					severity="secondary"
+					(click)="hide.emit()"
+				>
+					Stattdessen ausblenden
+				</button>
+				<button type="button" pButton severity="danger" (click)="remove.emit()">
+					Endgültig löschen
+				</button>
+			} @else {
+				@if (mode === "switch") {
+					<p>
+						Eine andere Session läuft seit Seite
+						{{ store.session?.sessionStartPage }}. Beende sie, um „{{
+							store.target.title
+						}}“ zu starten.
+					</p>
+				}
+				@if (mode === "delete") {
+					<p>
+						{{
+							store.session?.sessionEnd == null
+								? "Die laufende Session wird ohne Fortschritt verworfen."
+								: "Der Fortschritt und die Lesezeit werden neu berechnet."
+						}}
+					</p>
+				}
+				@if (mode === "manual" || mode === "edit") {
+					<label
+						>Start<input
+							required
+							type="datetime-local"
+							name="start"
+							step="1"
+							[(ngModel)]="store.start"
+					/></label>
+					<label
+						>Ende<input
+							required
+							type="datetime-local"
+							name="end"
+							step="1"
+							[(ngModel)]="store.end"
+					/></label>
+				}
+				@if (mode !== "delete" && mode !== "finish") {
+					@let stopping = mode === "stop" || mode === "switch";
+					@if (stopping) {
+						<div class="page-mode" role="group" aria-label="Seiteneingabe">
+							<button
+								type="button"
+								[attr.aria-pressed]="!store.position"
+								(click)="store.setPosition(false)"
+							>
+								Gelesene Seiten
+							</button>
+							<button
+								type="button"
+								[attr.aria-pressed]="store.position"
+								(click)="store.setPosition(true)"
+							>
+								Bis Seite
+							</button>
+						</div>
+					}
+					<label
+						>{{ store.position ? "Erreichte Seite" : "Gelesene Seiten" }}
+						<input
+							type="number"
+							step="1"
+							name="pages"
+							[(ngModel)]="store.pages"
+							[placeholder]="store.position ? 'z. B. 120' : 'z. B. 12'"
+						/>
+					</label>
+					@if (!store.position) {
+						<small
+							>Für einen Rücksprung eine negative Zahl eingeben. 0 ist
+							möglich.</small
+						>
+					}
+					@if (stopping) {
+						<strong
+							>Seite {{ store.session!.sessionStartPage }} →
+							{{
+								store.delta == null
+									? store.finished
+										? "Ende"
+										: "…"
+									: store.session!.sessionStartPage + store.delta
+							}}</strong
+						>
+						<label class="finish"
+							><input
+								type="checkbox"
+								name="finished"
+								[ngModel]="store.finished"
+								(ngModelChange)="store.setFinished($event)"
+							/>
+							Buch fertig gelesen</label
+						>
+					}
+				}
+				@if (store.error()) {
+					<p role="alert">{{ store.error() }}</p>
+				}
+				<button
+					type="submit"
+					pButton
+					[severity]="mode === 'delete' ? 'danger' : 'primary'"
+					[disabled]="store.busy() || !store.ready()"
+				>
+					{{
+						mode === "switch"
+							? "Speichern und wechseln"
+							: mode === "delete"
+								? "Löschen"
+								: mode === "finish"
+									? "Als gelesen markieren"
+									: "Speichern"
+					}}
+				</button>
+				@if (mode === "switch") {
+					<button
+						type="button"
+						pButton
+						severity="danger"
+						[disabled]="store.busy()"
+						(click)="store.submit(true)"
+					>
+						Verwerfen und wechseln
+					</button>
+				}
+			}
+			<button
+				type="button"
+				pButton
+				severity="secondary"
+				(click)="store.modal.set(null)"
+			>
+				Zurück
+			</button>
+		</form>
+	</p-dialog>
+} @else if (store.error()) {
+	<p role="alert">{{ store.error() }}</p>
+}

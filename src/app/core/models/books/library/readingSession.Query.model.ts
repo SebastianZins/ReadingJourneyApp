@@ -5,5 +5,4 @@ export interface IReadingSessionQuery {
   skip?: number;
   limit?: number;
   onlyRunning?: boolean;
-  onlyPaused?: boolean;
 }

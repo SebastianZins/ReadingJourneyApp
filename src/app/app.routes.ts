@@ -32,12 +32,11 @@ export const routes: Routes = [
   },
   {
     path: APP_CONSTANTS.ROUTES.read,
-    data: {
-      title: "Lesen",
-      description: "Hier kannst du bald deine Lesesitzungen starten.",
-    },
     canActivate: [authGuard],
-    component: Placeholder,
+    loadComponent: () =>
+      import("./features/readingOverview/readingOverview").then(
+        (m) => m.ReadingOverviewComponent,
+      ),
   },
   {
     path: APP_CONSTANTS.ROUTES.statistics,

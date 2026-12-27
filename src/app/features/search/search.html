@@ -6,10 +6,12 @@
 			#bookOverviewList
 			[showAllFilterOptions]="showAllFilterOptions"
 			[dataLoaded]="dataLoaded()"
+			[sorting]="sorting"
+			(sortChanged)="bookOverviewList.updateQueryParamMap(query())"
 			[overviewItems]="overviewItems"
 			(searchBooks)="onSearch($event)"
 			(loadMore)="loadMore()"
-			[showLoadMore]="true"
+			[showLoadMore]="canLoadMore()"
 			[parentRoute]="route"
 			(itemClick)="showDetails($event)"
 		>

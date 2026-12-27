@@ -1,3 +1,4 @@
+import { ReadingSessionService } from "../../core/services/readingSession/readingSession.service";
 import { BookSearchService } from "../../core/services/bookSearch/bookSearch.service";
 import { IBookDetails } from "../../core/models/books/bookSearch/bookDetails.model";
 import { LibraryService } from "../../core/services/library/library.service";
@@ -36,6 +37,9 @@ const book: IBookDetails = {
 const getBookDetails = vi.fn<BookSearchService["getBookDetails"]>();
 const addToLibrary = vi.fn<LibraryService["addToLibrary"]>();
 
+const change = vi.fn(),
+  summary = vi.fn(),
+  getSessions = vi.fn();
 const updateRating = vi.fn(),
   updateComment = vi.fn(),
   removeFromLibrary = vi.fn();
@@ -43,10 +47,17 @@ beforeEach(() => {
   for (const action of [updateRating, updateComment, removeFromLibrary])
     action.mockReset().mockReturnValue(of(undefined));
   getBookDetails.mockReset();
+  summary.mockReset().mockReturnValue(of({ cycles: [], count: 0 }));
+  getSessions.mockReset().mockReturnValue(of([]));
+  change.mockReset().mockReturnValue(of(undefined));
   addToLibrary.mockReset().mockReturnValue(of(undefined));
   TestBed.configureTestingModule({
     providers: [
       provideRouter(routes),
+      {
+        provide: ReadingSessionService,
+        useValue: { change, summary, getSessions },
+      },
       { provide: AuthService, useValue: { isAuthenticated: () => true } },
       { provide: BookSearchService, useValue: { getBookDetails } },
       {
@@ -110,7 +121,7 @@ it("resolves and renders the book for the route ID", async () => {
 
 it.each([
   ["In Bibliothek", false],
-  ["Lesen", true],
+  ["Lesen starten", true],
 ])("saves the book when clicking %s", async (label, reading) => {
   getBookDetails.mockReturnValue(of({ ...book }));
   const harness = await RouterTestingHarness.create(
@@ -123,16 +134,22 @@ it.each([
   expect(button).toBeDefined();
   button!.click();
 
-  expect(addToLibrary).toHaveBeenCalledExactlyOnceWith(book, reading);
+  expect(addToLibrary).toHaveBeenCalledExactlyOnceWith(book, false);
+  if (reading)
+    summary.mockReturnValue(
+      of({ cycles: [{ bookId: book.id, status: 1 }], count: 0 }),
+    );
+  await Promise.resolve();
+  await Promise.resolve();
+  harness.detectChanges();
+  if (reading)
+    expect(change).toHaveBeenCalledWith(
+      expect.objectContaining({ action: "start", bookId: book.id }),
+    );
   await harness.fixture.whenStable();
   expect(harness.routeNativeElement?.textContent).toContain(
     "Aus Bibliothek löschen",
   );
-  expect(
-    Array.from(harness.routeNativeElement!.querySelectorAll("button")).some(
-      (button) => button.textContent?.trim() === "Lesen",
-    ),
-  ).toBe(!reading);
 });
 
 it("shows the book placeholder when the thumbnail fails to load", async () => {
@@ -193,6 +210,9 @@ it("updates unread books without adding duplicates and removes by provider ID", 
   expect(updateComment).toHaveBeenCalledWith(book.id, "Good");
   expect(addToLibrary).not.toHaveBeenCalled();
   details.removeFromLibrary();
+  expect(removeFromLibrary).not.toHaveBeenCalled();
+  expect(details.reading.modal()).toBe("remove");
+  details.confirmRemoval();
   expect(removeFromLibrary).toHaveBeenCalledWith(book.id);
   expect(details.isInLibrary).toBe(false);
 });
@@ -210,4 +230,46 @@ it("handles an unknown language and saves the first rating with the new entry", 
     false,
   );
   expect(details.isInLibrary).toBe(true);
+});
+
+it("loads newest sessions in virtual pages and confirms removal even without a rating", async () => {
+  getBookDetails.mockReturnValue(of({ ...book, status: 1 }));
+  summary.mockReturnValue(of({ cycles: [], count: 95 }));
+  const harness = await RouterTestingHarness.create();
+  const details = await harness.navigateByUrl(
+    "/bookDetails;id=G%3A%3Adune",
+    BookDetails,
+  );
+  expect(details.rows()).toHaveLength(95);
+  expect(details.rowHeight).toBeLessThan(90);
+  expect(details.scrollHeight()).toBe("304px");
+  const page = harness.routeNativeElement!;
+  expect(
+    Array.from(
+      page.querySelectorAll(".book-description,.book-comment,.session-header"),
+      (el) => el.className,
+    ),
+  ).toEqual([
+    "book-panel book-description",
+    "book-panel book-comment",
+    "session-header",
+  ]);
+  expect(
+    page.querySelector('.book-actions [data-p-icon="trash"]'),
+  ).not.toBeNull();
+  expect(getSessions).toHaveBeenCalledWith({
+    bookId: book.id,
+    skip: 0,
+    limit: 40,
+    orderBy: "sessionStart",
+    orderAscending: false,
+  });
+  details.loadRows({ first: 38, last: 50 });
+  expect(getSessions).toHaveBeenCalledTimes(2);
+  expect(getSessions).toHaveBeenLastCalledWith(
+    expect.objectContaining({ skip: 40 }),
+  );
+  details.removeFromLibrary();
+  expect(details.reading.modal()).toBe("remove");
+  expect(removeFromLibrary).not.toHaveBeenCalled();
 });

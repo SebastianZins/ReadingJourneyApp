@@ -15,14 +15,20 @@
 			}
 		</p-iconfield>
 		<button
-			[disabled]="bookSearchQueryIsEmpty(searchQueryData)"
+			[disabled]="
+				bookSearchQueryIsEmpty(searchQueryData) &&
+				!(reading && searchQueryData.language)
+			"
 			pButton
 			(click)="onSearch()"
 		>
 			<svg data-p-icon="search"></svg> Suchen
 		</button>
 		<button
-			[disabled]="bookSearchQueryIsEmpty(searchQueryData)"
+			[disabled]="
+				bookSearchQueryIsEmpty(searchQueryData) &&
+				!(reading && searchQueryData.language)
+			"
 			pButton
 			severity="secondary"
 			(click)="clearSearch()"
@@ -122,11 +128,48 @@
 					(keydown.enter)="onSearch()"
 				/>
 			</div>
-			<div class="label-and-input">
-				<label pLabel for="status">Status:</label>
-				<p-select id="status" [(ngModel)]="searchQueryData.status" [options]="">
-				</p-select>
-			</div>
+			@if (!reading) {
+				<div class="label-and-input">
+					<label pLabel for="status">Status:</label>
+					<p-select
+						inputId="status"
+						[options]="statusOptions"
+						optionLabel="label"
+						optionValue="value"
+						placeholder="Alle Lesestatus"
+						[showClear]="true"
+						[(ngModel)]="searchQueryData.status"
+						(onChange)="onSearch()"
+					>
+					</p-select>
+				</div>
+			}
+			@if (sorting; as sort) {
+				<div class="label-and-input">
+					<label pLabel for="orderBy">Sortieren nach</label>
+					<p-select
+						inputId="orderBy"
+						[options]="sort.options"
+						optionLabel="label"
+						optionValue="value"
+						[ngModel]="sort.orderBy()"
+						(ngModelChange)="sort.orderBy.set($event); sortChanged.emit()"
+					/>
+				</div>
+				<div class="label-and-input">
+					<label pLabel for="orderAscending">Reihenfolge</label>
+					<p-select
+						inputId="orderAscending"
+						[options]="directions"
+						optionLabel="label"
+						optionValue="value"
+						[ngModel]="sort.orderAscending()"
+						(ngModelChange)="
+							sort.orderAscending.set($event); sortChanged.emit()
+						"
+					/>
+				</div>
+			}
 		</div>
 	}
 	<div class="filter-footer">
@@ -160,12 +203,22 @@
 			[view]="view()"
 			(itemClick)="itemClick.emit($event)"
 			[bookData]="book"
+			[reading]="reading"
 		>
 		</book-overview-item>
 	}
 </div>
 
-@if (showLoadMore && !!overviewItems() && overviewItems()!.length > 0) {
+@if (overviewItems()?.length === 0 && searchQueryData.status != null) {
+	<p role="status">
+		{{
+			showLoadMore
+				? "Unter den bisher geladenen Büchern gibt es keine Treffer für diesen Lesestatus."
+				: "Keine Treffer für diesen Lesestatus."
+		}}
+	</p>
+}
+@if (showLoadMore && overviewItems()) {
 	<div class="load-more-button-wrapper">
 		<button pButton severity="primary" (click)="loadMore.emit()">
 			Mehr laden

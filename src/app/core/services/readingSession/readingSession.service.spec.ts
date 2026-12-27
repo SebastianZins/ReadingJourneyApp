@@ -25,7 +25,7 @@ describe("ReadingSessionService", () => {
   afterEach(() => http.verify());
 
   it("posts the reading session filter using the provider book ID", async () => {
-    const query = { bookId: "G::dune", onlyPaused: true };
+    const query = { bookId: "G::dune", onlyRunning: true };
     const result = firstValueFrom(readingSessions.getSessions(query));
     const request = http.expectOne({
       method: "POST",
@@ -57,7 +57,7 @@ describe("ReadingSessionService", () => {
       sessionStartPage: 0,
       sessionEnd: null,
       sessionEndPage: null,
-      isPaused: true,
+      pagesRead: 2,
     };
     const result = firstValueFrom(readingSessions.updateSession(session));
     const request = http.expectOne({

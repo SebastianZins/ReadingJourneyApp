@@ -128,7 +128,6 @@ it("switches thumbnail size and shows available metadata including zero values",
   fixture.componentRef.setInput("view", EBookView.List);
   fixture.componentRef.setInput("bookData", book);
   fixture.detectChanges();
-  expect(root.querySelector(".metadata")?.textContent?.trim()).toBe(
-    "300 Seiten",
-  );
+  expect(root.querySelector(".metadata")?.textContent).toContain("300 Seiten");
+  expect(root.querySelector(".metadata")?.textContent).toContain("Ungelesen");
 });

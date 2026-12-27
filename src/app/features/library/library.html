@@ -1,14 +1,21 @@
 <section class="page-section full">
-	<h1>Bibliothek</h1>
+	<h1>{{ reading ? "Am Lesen" : "Bibliothek" }}</h1>
 	<div class="page-content-wrapper">
 		<book-overview-list
 			#bookOverviewList
 			[showAllFilterOptions]="showAllFilterOptions"
 			[dataLoaded]="true"
-			[overviewItems]="overviewItems"
+			[sorting]="sorting"
+			(sortChanged)="onSearch()"
+			[overviewItems]="displayed"
+			[reading]="!!reading"
+			(itemClick)="open($event)"
 			(searchBooks)="onSearch($event)"
 			[parentRoute]="route"
 		>
 		</book-overview-list>
+		@if (reading && displayed()?.length === 0) {
+			<p>Keine passenden Bücher mit dem Status „Am Lesen“.</p>
+		}
 	</div>
 </section>

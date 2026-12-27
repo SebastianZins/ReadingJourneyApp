@@ -50,27 +50,31 @@
 					} @else {
 						<button
 							pButton
-							severity="secondary"
+							severity="danger"
+							variant="outlined"
 							type="button"
+							[disabled]="!reading.ready() || reading.busy()"
 							(click)="removeFromLibrary()"
 						>
-							Aus Bibliothek löschen
+							<svg data-p-icon="trash" aria-hidden="true"></svg> Aus Bibliothek
+							löschen
 						</button>
 					}
-					@if (book.status !== 1) {
-						<button
-							pButton
-							severity="primary"
-							type="button"
-							(click)="startReading()"
-						>
-							Lesen
-						</button>
+					@if (book.isHidden) {
+						<button pButton (click)="show()">Wieder einblenden</button>
 					}
 				</div>
 			</div>
 		</header>
 
+		<section class="book-panel reading">
+			<h2 class="book-section-title">Lesefortschritt</h2>
+			<reading-progress [book]="book" [details]="true" />
+		</section>
+		<reading-dialogs
+			(remove)="confirmRemoval()"
+			(hide)="confirmRemoval(true)"
+		/>
 		<div class="book-content">
 			@if (book.description?.trim(); as description) {
 				<section class="book-panel book-description">
@@ -106,5 +110,94 @@
 				></textarea>
 			</section>
 		</div>
+		<section class="book-panel reading">
+			<div class="session-header">
+				<h2 class="book-section-title">Lesesessions · {{ rows().length }}</h2>
+				<button
+					pButton
+					severity="secondary"
+					(click)="reading.open('manual', book)"
+				>
+					Nachtragen
+				</button>
+			</div>
+			@if (rows().length) {
+				<p-scroller
+					[items]="rows()"
+					[itemSize]="rowHeight"
+					[scrollHeight]="scrollHeight()"
+					[lazy]="true"
+					(onLazyLoad)="loadRows($event)"
+				>
+					<ng-template #item let-row>
+						<div class="session" [style.height.px]="rowHeight">
+							@if (row) {
+								<div class="session-info">
+									<strong
+										>{{ row.sessionStart | date: "dd.MM.yy, HH:mm" }} –
+										{{
+											row.sessionEnd == null
+												? "läuft"
+												: (row.sessionEnd
+													| date
+														: ((row.sessionStart | date: "yyyyMMdd") ===
+														  (row.sessionEnd | date: "yyyyMMdd")
+																? "HH:mm"
+																: "dd.MM.yy, HH:mm"))
+										}}</strong
+									>
+									<span
+										>S. {{ row.sessionStartPage }} →
+										{{ row.sessionEndPage ?? "…" }} ·
+										{{
+											duration(
+												(row.sessionEnd ?? reading.now()) - row.sessionStart
+											)
+										}}</span
+									>
+								</div>
+								<div class="session-actions">
+									@if (row.sessionEnd == null) {
+										<button
+											pButton
+											aria-label="Session stoppen"
+											pTooltip="Session stoppen"
+											(click)="reading.open('stop', book, row)"
+										>
+											<svg data-p-icon="stop"></svg>
+										</button>
+									} @else {
+										<button
+											pButton
+											severity="secondary"
+											variant="text"
+											aria-label="Session bearbeiten"
+											pTooltip="Session bearbeiten"
+											(click)="reading.open('edit', book, row)"
+										>
+											<svg data-p-icon="pencil"></svg>
+										</button>
+									}
+									<button
+										pButton
+										severity="danger"
+										variant="text"
+										aria-label="Session löschen"
+										pTooltip="Session löschen"
+										(click)="reading.open('delete', book, row)"
+									>
+										<svg data-p-icon="trash"></svg>
+									</button>
+								</div>
+							} @else {
+								Lädt …
+							}
+						</div>
+					</ng-template>
+				</p-scroller>
+			} @else {
+				<span>Noch keine Sessions</span>
+			}
+		</section>
 	</article>
 }

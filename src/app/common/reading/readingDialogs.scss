@@ -1,0 +1,62 @@
+form,
+label {
+  display: grid;
+  gap: 0.8rem;
+  min-width: 0;
+}
+label {
+  gap: 0.35rem;
+}
+input:not([type="checkbox"]) {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 0.7rem;
+  background: var(--secondary);
+  color: inherit;
+  font-size: 1rem;
+  box-sizing: border-box;
+}
+button {
+  min-height: 2.75rem;
+}
+p {
+  margin: 0;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.page-mode {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 0.65rem;
+  background: var(--secondary);
+}
+.page-mode button {
+  border: 1px solid transparent;
+  border-radius: 0.45rem;
+  background: none;
+  color: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.page-mode [aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+}
+.finish {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  font-size: 0.95rem !important;
+  cursor: pointer;
+}
+.finish input {
+  width: 1.15rem;
+  height: 1.15rem;
+}

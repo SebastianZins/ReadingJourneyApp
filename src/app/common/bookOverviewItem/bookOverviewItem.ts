@@ -1,5 +1,9 @@
+import { ReadingProgress } from "../reading/readingProgress";
 import { EBookView } from "../../core/enums/bookView.enum";
-import { EReadingStatus } from "../../core/enums/readingStatus.enum";
+import {
+  EReadingStatus,
+  readingStatusLabels,
+} from "../../core/enums/readingStatus.enum";
 import { IBookDetails } from "../../core/models/books/bookSearch/bookDetails.model";
 import {
   SimpleChanges,
@@ -16,20 +20,17 @@ import { CommonModule } from "@angular/common";
 import { TooltipModule } from "primeng/tooltip";
 
 @Component({
-  imports: [CommonModule, Book, TooltipModule],
+  imports: [ReadingProgress, CommonModule, Book, TooltipModule],
   selector: "book-overview-item",
   styleUrl: "./bookOverviewItem.scss",
   templateUrl: "./bookOverviewItem.html",
 })
 export class BookPreviewComponent implements OnChanges {
   protected readonly views = EBookView;
-  protected readonly statuses: Record<EReadingStatus, string> = {
-    [EReadingStatus.Unread]: "Ungelesen",
-    [EReadingStatus.Reading]: "Wird gelesen",
-    [EReadingStatus.Paused]: "Pausiert",
-    [EReadingStatus.Canceled]: "Abgebrochen",
-  };
+  protected readonly statuses = readingStatusLabels;
+  protected readonly unread = EReadingStatus.Unread;
 
+  @Input() reading = false;
   @Input() public view = EBookView.Card;
   @Input() public bookData?: IBookDetails;
   @Output() public itemClick = new EventEmitter<string>();

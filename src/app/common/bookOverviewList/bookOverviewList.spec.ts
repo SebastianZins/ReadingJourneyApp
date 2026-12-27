@@ -1,8 +1,11 @@
+import { BookSort, searchSortFields } from "../../core/models/books/bookSort";
+import { signal } from "@angular/core";
 import { UserSettingsService } from "../../core/services/user/userSettings.service";
 import { EBookView } from "../../core/enums/bookView.enum";
 import { ETheme } from "../../core/enums/theme.enum";
 import { By } from "@angular/platform-browser";
 import { Tooltip } from "primeng/tooltip";
+import { Select } from "primeng/select";
 import { TestBed } from "@angular/core/testing";
 import { expect, it, vi } from "vitest";
 import { BookOverviewListComponent } from "./bookOverviewList";
@@ -37,30 +40,30 @@ it("keeps temporary changes local and restores the default on re-entry", () => {
   const settings = TestBed.inject(UserSettingsService);
   settings.load({ theme: ETheme.Dark, bookView: EBookView.List });
   const save = vi.spyOn(settings, "setBookView");
-  list.overviewItems.set([book]);
+  fixture.componentRef.setInput("overviewItems", signal([book]));
   fixture.detectChanges();
   expect(
     root.querySelector('[aria-label="Karten"]')?.getAttribute("aria-pressed"),
   ).toBe("true");
   root.querySelector<HTMLButtonElement>('[aria-label="Kacheln"]')!.click();
   list.onSearch();
-  list.overviewItems.set([book, book]);
+  fixture.componentRef.setInput("overviewItems", signal([book, book]));
   fixture.detectChanges();
   expect(root.querySelectorAll(".cover-only")).toHaveLength(2);
   expect(save).not.toHaveBeenCalled();
   expect(navigate).not.toHaveBeenCalled();
   fixture.destroy();
   const next = TestBed.createComponent(BookOverviewListComponent);
-  next.componentInstance.overviewItems.set([book]);
+  next.componentRef.setInput("overviewItems", signal([book]));
   next.detectChanges();
   expect(next.nativeElement.querySelector(".list-view .compact")).toBeTruthy();
 });
 
 it("only shows view controls in the filter footer when there are results", () => {
-  const { fixture, list, root } = setup();
+  const { fixture, root } = setup();
   fixture.detectChanges();
   expect(root.querySelector("book-view-selector")).toBeNull();
-  list.overviewItems.set([book]);
+  fixture.componentRef.setInput("overviewItems", signal([book]));
   fixture.detectChanges();
   const footer = root.querySelector(".search-wrapper > .filter-footer")!;
   expect(footer.querySelectorAll("book-view-selector button")).toHaveLength(3);
@@ -79,7 +82,7 @@ it("only shows view controls in the filter footer when there are results", () =>
   expect(footer.previousElementSibling?.classList.contains("filter-grid")).toBe(
     true,
   );
-  list.overviewItems.set([]);
+  fixture.componentRef.setInput("overviewItems", signal([]));
   fixture.detectChanges();
   expect(root.querySelector("book-view-selector")).toBeNull();
   expect(footer.contains(expand)).toBe(true);
@@ -94,7 +97,7 @@ it("forwards selection and only offers pagination with results", () => {
   list.showLoadMore = true;
   fixture.detectChanges();
   expect(root.querySelector(".load-more-button-wrapper")).toBeNull();
-  list.overviewItems.set([book]);
+  fixture.componentRef.setInput("overviewItems", signal([book]));
   fixture.detectChanges();
   root.querySelector<HTMLElement>("book-overview-item .card")!.click();
   root
@@ -103,8 +106,51 @@ it("forwards selection and only offers pagination with results", () => {
   expect(selected).toHaveBeenCalledExactlyOnceWith(book.id);
   expect(more).toHaveBeenCalledOnce();
 });
+it("offers all reading statuses and sends numeric zero and clear events", async () => {
+  const { fixture, list } = setup();
+  const changes: (EReadingStatus | undefined | null)[] = [];
+  list.searchBooks.subscribe((query) => changes.push(query.status));
+  list.changeShowAllFilterOptions();
+  fixture.detectChanges();
+  await fixture.whenStable();
+  const select = fixture.debugElement
+    .queryAll(By.directive(Select))
+    .map((element) => element.componentInstance as Select)
+    .find((component) => component.inputId() === "status")!;
+  expect(select.options()).toEqual([
+    { value: EReadingStatus.Unread, label: "Ungelesen" },
+    { value: EReadingStatus.Reading, label: "Am Lesen" },
+    { value: EReadingStatus.Paused, label: "Pausiert" },
+    { value: EReadingStatus.Canceled, label: "Abgebrochen" },
+    { value: EReadingStatus.Finished, label: "Gelesen" },
+  ]);
+  select.onOptionSelect(new MouseEvent("click"), select.options()![0]);
+  expect(changes).toEqual([EReadingStatus.Unread]);
+  select.clear(new MouseEvent("click"));
+  expect(changes).toEqual([EReadingStatus.Unread, null]);
+});
+
+it("stores both sort controls with the applied filters, independently of draft edits", () => {
+  const { list, navigate } = setup();
+  list.sorting = new BookSort(searchSortFields);
+  list.sorting.orderBy.set("publishedDate");
+  list.sorting.orderAscending.set(false);
+  list.searchQueryData = { title: "draft" };
+  list.updateQueryParamMap({ title: "applied", status: EReadingStatus.Unread });
+  expect(navigate).toHaveBeenCalledWith([
+    "/library",
+    {
+      title: "applied",
+      status: 0,
+      orderBy: "publishedDate",
+      orderAscending: false,
+    },
+  ]);
+});
+
 it("keeps unread status zero in the URL and clears advanced filters when collapsed", () => {
   const { list, navigate } = setup();
+  list.searchBooks.subscribe(() => list.updateQueryParamMap());
   list.changeShowAllFilterOptions();
   list.searchQueryData = {
     search: "Dune",

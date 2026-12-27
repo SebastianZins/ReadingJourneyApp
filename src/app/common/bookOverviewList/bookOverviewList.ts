@@ -1,8 +1,10 @@
+import { BookSort } from "../../core/models/books/bookSort";
 import { BookViewSelector } from "../bookViewSelector/bookViewSelector";
 import { UserSettingsService } from "../../core/services/user/userSettings.service";
+import { readingStatusLabels } from "../../core/enums/readingStatus.enum";
 import { EBookView } from "../../core/enums/bookView.enum";
 import {
-  WritableSignal,
+  Signal,
   EventEmitter,
   Component,
   inject,
@@ -51,13 +53,24 @@ import { Router } from "@angular/router";
 export class BookOverviewListComponent {
   protected readonly views = EBookView;
   protected readonly view = signal(inject(UserSettingsService).bookView());
+  protected readonly statusOptions = Object.entries(readingStatusLabels).map(
+    ([value, label]) => ({ value: Number(value), label }),
+  );
   public languages = APP_CONSTANTS.LANGUAGES;
 
   @Input() public showAllFilterOptions = signal(false);
   @Input() public dataLoaded: boolean = false;
-  @Input() public overviewItems: WritableSignal<undefined | IBookDetails[]> =
+  @Input() public sorting?: BookSort;
+  @Output() public sortChanged = new EventEmitter<void>();
+  protected readonly directions = [
+    { label: "Aufsteigend", value: true },
+    { label: "Absteigend", value: false },
+  ];
+
+  @Input() public overviewItems: Signal<undefined | IBookDetails[]> =
     signal(undefined);
   @Input() public showLoadMore = false;
+  @Input() reading = false;
   @Input() public parentRoute = "/";
 
   @Output() public itemClick = new EventEmitter<string>();
@@ -105,6 +118,7 @@ export class BookOverviewListComponent {
       this._undefinedOrEmptyString(this.searchQueryData.subject) &&
       this._undefinedOrEmptyString(this.searchQueryData.isbn) &&
       this._undefinedOrEmptyString(this.searchQueryData.issn) &&
+      (!this.reading || !this.searchQueryData.language) &&
       this.searchQueryData.status == null
     );
   }
@@ -116,36 +130,27 @@ export class BookOverviewListComponent {
     this.searchQueryData.subject = undefined;
     this.searchQueryData.isbn = undefined;
     this.searchQueryData.issn = undefined;
+    const hadStatus = this.searchQueryData.status != null;
     this.searchQueryData.status = undefined;
-    this.updateQueryParamMap();
+    if (hadStatus || this.reading) this.onSearch();
+    else this.updateQueryParamMap();
   }
 
-  public updateQueryParamMap(): void {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const queryData: any = {
-      language: this.searchQueryData.language,
-    };
-    if (this.searchQueryData.search)
-      queryData.search = this.searchQueryData.search;
-    if (this.searchQueryData.title)
-      queryData.title = this.searchQueryData.title;
-    if (this.searchQueryData.author)
-      queryData.author = this.searchQueryData.author;
-    if (this.searchQueryData.publisher)
-      queryData.publisher = this.searchQueryData.publisher;
-    if (this.searchQueryData.subject)
-      queryData.subject = this.searchQueryData.subject;
-    if (this.searchQueryData.isbn) queryData.isbn = this.searchQueryData.isbn;
-    if (this.searchQueryData.issn) queryData.issn = this.searchQueryData.issn;
-    if (this.searchQueryData.status != null)
-      queryData.status = this.searchQueryData.status;
+  public updateQueryParamMap(
+    query: IBookSearchQuery = this.searchQueryData,
+  ): void {
+    const queryData: Record<string, string | boolean | number> = {};
+    for (const [field, value] of Object.entries(query)) {
+      if (value != null && value !== "") queryData[field] = value;
+    }
+    Object.assign(queryData, this.sorting?.routeParams());
 
     this._router.navigate([this.parentRoute, queryData]);
   }
 
   public clearSearch(): void {
     this.searchQueryData.search = undefined;
-    this.searchQueryData.language = "de";
+    this.searchQueryData.language = this.reading ? undefined : "de";
     this._clearAdditionalFilters();
   }
 }

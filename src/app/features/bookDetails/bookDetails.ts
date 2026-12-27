@@ -1,3 +1,13 @@
+import { Trash } from "@primeicons/angular/trash";
+import { Pencil } from "@primeicons/angular/pencil";
+import { Stop } from "@primeicons/angular/stop";
+import { TooltipModule } from "primeng/tooltip";
+import { ReadingProgress } from "../../common/reading/readingProgress";
+import { ReadingDialogs } from "../../common/reading/readingDialogs";
+import { ReadingStore, duration } from "../../common/reading/readingStore";
+import { IReadingSession } from "../../core/models/books/library/readingSession.model";
+import { DatePipe } from "@angular/common";
+import { ScrollerModule } from "primeng/scroller";
 import {
   WritableSignal,
   linkedSignal,
@@ -20,7 +30,22 @@ import { FormsModule } from "@angular/forms";
 import { map, EMPTY } from "rxjs";
 
 @Component({
-  imports: [Book, ButtonModule, RatingModule, FormsModule, TextareaModule],
+  providers: [ReadingStore],
+  imports: [
+    Trash,
+    Pencil,
+    Stop,
+    TooltipModule,
+    ReadingDialogs,
+    ReadingProgress,
+    ScrollerModule,
+    DatePipe,
+    Book,
+    ButtonModule,
+    RatingModule,
+    FormsModule,
+    TextareaModule,
+  ],
   selector: "book-details",
   styleUrl: "./bookDetails.scss",
   templateUrl: "./bookDetails.html",
@@ -31,11 +56,74 @@ export class BookDetails {
   public readonly bookData: WritableSignal<IBookDetails | undefined> =
     signal(undefined);
 
+  readonly reading = inject(ReadingStore);
+  readonly rowHeight = 76;
+  readonly rows = signal<(IReadingSession | undefined)[]>([]);
+  readonly duration = duration;
+  readonly scrollHeight = computed(
+    () => Math.min(4, this.rows().length) * this.rowHeight + "px",
+  );
+  private pages = new Set<number>();
+  loadRows(event: { first?: number; last?: number } = {}) {
+    const bookId = this.bookData()?.id;
+    if (!bookId) return;
+    const pages = this.pages;
+    const limit = 40;
+    for (
+      let skip = Math.floor((event.first ?? 0) / limit) * limit;
+      skip < Math.min(this.rows().length, event.last ?? limit);
+      skip += limit
+    ) {
+      if (pages.has(skip)) continue;
+      pages.add(skip);
+      this.reading.api
+        .getSessions({
+          bookId,
+          skip,
+          limit,
+          orderBy: "sessionStart",
+          orderAscending: false,
+        })
+        .subscribe({
+          next: (items) => {
+            if (this.pages !== pages) return;
+            this.rows.update((rows) => {
+              const next = rows.slice();
+              next.splice(skip, items.length, ...items);
+              return next;
+            });
+          },
+          error: () => {
+            pages.delete(skip);
+            this.reading.error.set("Sessions konnten nicht geladen werden.");
+          },
+        });
+    }
+  }
+
   constructor() {
+    this.reading.changed.subscribe(() => {
+      const book = this.bookData();
+      const cycle = book && this.reading.cycles().get(book.id);
+      if (book && cycle)
+        this.bookData.set({
+          ...book,
+          status: cycle.status,
+          readPages: cycle.readPages,
+          totalReadingTime: cycle.totalReadingTime,
+          started: cycle.started,
+          finished: cycle.finished,
+        });
+      this.pages = new Set();
+      this.rows.set(new Array(this.reading.summary().count));
+      this.loadRows();
+    });
     inject(ActivatedRoute)
       .data.pipe(map(({ bookData }) => bookData as IBookDetails))
       .subscribe((data) => {
         this.bookData.set(data);
+        this.reading.modal.set(null);
+        this.reading.load(data.id);
       });
   }
 
@@ -98,22 +186,49 @@ export class BookDetails {
     });
   }
 
-  public removeFromLibrary(): void {
-    this._libraryService
-      .removeFromLibrary(this.bookData()!.id)
-      .subscribe(() => {
-        this.bookData.update((data) =>
-          data ? { ...data, status: undefined } : data,
-        );
-      });
+  public removeFromLibrary() {
+    const book = this.bookData()!;
+    if (!this.reading.ready() || this.reading.busy()) return;
+    if (
+      this.reading.summary().count ||
+      book.comment?.trim() ||
+      book.rating != null
+    )
+      this.reading.open("remove", book);
+    else this.confirmRemoval();
   }
 
-  public startReading(): void {
-    this._libraryService.addToLibrary(this.bookData()!, true).subscribe(() => {
-      this.bookData.update((data) =>
-        data ? { ...data, status: EReadingStatus.Reading } : data,
+  confirmRemoval(hide = false) {
+    const book = this.bookData()!;
+    this.reading.modal.set(null);
+    (hide
+      ? this._libraryService.hideFromLibrary(book.id)
+      : this._libraryService.removeFromLibrary(book.id)
+    ).subscribe(() => {
+      if (this.bookData()?.id !== book.id) return;
+      this.bookData.set(
+        hide
+          ? { ...book, isHidden: true }
+          : {
+              ...book,
+              status: undefined,
+              readPages: undefined,
+              started: undefined,
+              finished: undefined,
+              totalReadingTime: undefined,
+              comment: undefined,
+              rating: undefined,
+              isHidden: undefined,
+            },
       );
+      this.reading.load(book.id);
     });
+  }
+  show() {
+    const book = this.bookData()!;
+    this._libraryService
+      .showInLibrary(book.id)
+      .subscribe(() => this.bookData.set({ ...book, isHidden: false }));
   }
 
   public updateRating(rating: number): void {

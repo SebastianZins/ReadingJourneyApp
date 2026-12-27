@@ -41,7 +41,7 @@
 			@if (bookData?.subtitle) {
 				<h3>{{ bookData?.subtitle }}</h3>
 			}
-			@if (list && bookData) {
+			@if (list && !reading && bookData) {
 				<div class="metadata">
 					@if (bookData.publishedDate) {
 						<span>{{ bookData.publishedDate.slice(0, 4) }}</span>
@@ -59,8 +59,8 @@
 					}
 					@if (bookData.finished != null) {
 						<span>Gelesen</span>
-					} @else if (bookData.status != null) {
-						<span>{{ statuses[bookData.status] }}</span>
+					} @else {
+						<span>{{ statuses[bookData.status ?? unread] }}</span>
 					}
 					@if (bookData.rating != null) {
 						<span class="rating" aria-label="Meine Bewertung"
@@ -72,3 +72,6 @@
 		</div>
 	}
 </div>
+@if (reading && bookData) {
+	<reading-progress [book]="bookData" [grid]="grid" />
+}

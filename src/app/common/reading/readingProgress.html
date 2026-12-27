@@ -1,0 +1,115 @@
+@let b = book();
+@let c = cycle();
+@let running = active();
+@if (details()) {
+	<strong>{{ labels[status()] }}</strong>
+}
+<div
+	class="progress"
+	[pTooltip]="
+		grid() ? b.title + ' · ' + pages() + ' Seiten · ' + total() : undefined
+	"
+>
+	@if (percent() != null) {
+		<p-metergroup [value]="meter()"
+			><ng-template #label></ng-template
+		></p-metergroup>
+		<strong>{{ percent() }} %</strong>
+	} @else {
+		<strong>{{ pages() }} Seiten</strong>
+	}
+</div>
+@if (!grid()) {
+	<div class="facts">
+		<span>{{ pages() }} von {{ b.totalPages || "–" }} Seiten</span>
+		<span
+			>{{ details() ? "Durchgang" : "Lesezeit" }} ·
+			{{ details() ? time() : total() }}</span
+		>
+		@if (details() && store.summary().cycles.length > 1) {
+			<span>Insgesamt · {{ total() }}</span>
+		}
+		@if (c?.lastRead) {
+			<span
+				>Zuletzt · {{ c?.lastRead | date: "dd.MM.yy, HH:mm" }} ·
+				{{ duration(c!.lastDuration) }}</span
+			>
+		} @else {
+			<span>Noch keine abgeschlossene Session</span>
+		}
+	</div>
+}
+@if (running) {
+	<strong class="live">● {{ duration(store.elapsed(b.id)) }}</strong>
+}
+<div class="actions">
+	@if (!running || details()) {
+		<button
+			pButton
+			[severity]="store.active() && !running ? 'warn' : 'primary'"
+			[disabled]="running || store.busy() || !store.ready()"
+			(click)="store.begin(b)"
+		>
+			{{
+				store.active() && !running
+					? "Wechseln"
+					: status() === states.Finished
+						? "Erneut lesen"
+						: status() === states.Canceled
+							? "Fortsetzen"
+							: grid()
+								? "Start"
+								: "Lesen starten"
+			}}
+		</button>
+	}
+	@if (running) {
+		<button
+			pButton
+			severity="danger"
+			(click)="store.open('stop', b, store.active())"
+		>
+			{{ grid() ? "Stopp" : "Session stoppen" }}
+		</button>
+		@if (details()) {
+			<button
+				pButton
+				severity="secondary"
+				(click)="store.open('delete', b, store.active())"
+			>
+				Verwerfen
+			</button>
+		}
+	} @else if (details() && b.status != null) {
+		@if (status() === states.Reading) {
+			<button
+				pButton
+				severity="secondary"
+				(click)="store.status(b, states.Paused)"
+			>
+				Buch pausieren
+			</button>
+			<button
+				pButton
+				severity="secondary"
+				(click)="store.status(b, states.Canceled)"
+			>
+				Buch abbrechen
+			</button>
+		}
+		@if (status() === states.Canceled) {
+			<button pButton severity="secondary" (click)="store.begin(b, true)">
+				Neu beginnen
+			</button>
+		}
+		@if (status() !== states.Finished) {
+			<button
+				pButton
+				severity="secondary"
+				(click)="store.status(b, states.Finished)"
+			>
+				Als gelesen markieren
+			</button>
+		}
+	}
+</div>
