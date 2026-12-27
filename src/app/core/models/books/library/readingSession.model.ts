@@ -2,7 +2,7 @@ export interface IReadingSession {
   id: string;
   createdAt: number;
   updatedAt: number;
-  /** Internal library item ID. */
+  /** Provider book ID. */
   bookId: string;
   userId: string;
   sessionStart: number;

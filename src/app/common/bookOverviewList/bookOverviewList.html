@@ -1,0 +1,159 @@
+<div class="search-wrapper card">
+	<div class="search-bar">
+		<p-iconfield>
+			<input
+				pInputText
+				[(ngModel)]="searchQueryData.search"
+				(keydown.enter)="onSearch()"
+			/>
+			@if (searchQueryData.search) {
+				<p-inputicon (click)="searchQueryData.search = ''">
+					<svg data-p-icon="times"></svg>
+				</p-inputicon>
+			}
+		</p-iconfield>
+		<button
+			[disabled]="bookSearchQueryIsEmpty(searchQueryData)"
+			pButton
+			(click)="onSearch()"
+		>
+			<svg data-p-icon="search"></svg> Suchen
+		</button>
+		<button
+			[disabled]="bookSearchQueryIsEmpty(searchQueryData)"
+			pButton
+			severity="secondary"
+			(click)="clearSearch()"
+		>
+			<svg data-p-icon="times"></svg> Filter Löschen
+		</button>
+	</div>
+	<div>
+		<button
+			pButton
+			variant="text"
+			severity="secondary"
+			size="small"
+			(click)="changeShowAllFilterOptions()"
+		>
+			@if (showAllFilterOptions()) {
+				Klicke für mehr Suchoptionen
+			} @else {
+				Klicke um weitere Suchoptionen auszublenden
+			}
+		</button>
+	</div>
+	@if (showAllFilterOptions()) {
+		<div class="filter-grid">
+			<div class="label-and-input">
+				<label pLabel for="language">Sprache:</label>
+				<p-select
+					id="language"
+					[options]="languages"
+					[showClear]="true"
+					optionLabel="label"
+					optionValue="code"
+					[(ngModel)]="searchQueryData.language"
+					(keydown.enter)="onSearch()"
+				>
+				</p-select>
+			</div>
+			<div class="label-and-input">
+				<label pLabel for="title">Title / Untertitel:</label>
+				<p-iconfield>
+					<input
+						pInputText
+						id="title"
+						[(ngModel)]="searchQueryData.title"
+						(keydown.enter)="onSearch()"
+					/>
+
+					@if (searchQueryData.title) {
+						<p-inputicon (click)="searchQueryData.title = ''">
+							<svg data-p-icon="times"></svg>
+						</p-inputicon>
+					}
+				</p-iconfield>
+			</div>
+			<div class="label-and-input">
+				<label pLabel for="author">Author:</label>
+				<p-iconfield>
+					<input
+						pInputText
+						id="author"
+						[(ngModel)]="searchQueryData.author"
+						(keydown.enter)="onSearch()"
+					/>
+
+					@if (searchQueryData.author) {
+						<p-inputicon (click)="searchQueryData.author = ''">
+							<svg data-p-icon="times"></svg>
+						</p-inputicon>
+					}
+				</p-iconfield>
+			</div>
+			<div class="label-and-input">
+				<label pLabel for="publisher">Verlag:</label>
+				<p-iconfield>
+					<input
+						pInputText
+						id="publisher"
+						[(ngModel)]="searchQueryData.publisher"
+						(keydown.enter)="onSearch()"
+					/>
+
+					@if (searchQueryData.publisher) {
+						<p-inputicon (click)="searchQueryData.publisher = ''">
+							<svg data-p-icon="times"></svg>
+						</p-inputicon>
+					}
+				</p-iconfield>
+			</div>
+			<div class="label-and-input">
+				<label pLabel for="subject">Kategorien:</label>
+				<p-iconfield>
+					<input
+						pInputText
+						id="subject"
+						[(ngModel)]="searchQueryData.subject"
+						(keydown.enter)="onSearch()"
+					/>
+
+					@if (searchQueryData.subject) {
+						<p-inputicon (click)="searchQueryData.subject = ''">
+							<svg data-p-icon="times"></svg>
+						</p-inputicon>
+					}
+				</p-iconfield>
+			</div>
+			<div class="label-and-input">
+				<label pLabel for="isbn">ISBN:</label>
+				<input
+					pInputText
+					id="isbn"
+					[(ngModel)]="searchQueryData.isbn"
+					(keydown.enter)="onSearch()"
+				/>
+			</div>
+			<div class="label-and-input">
+				<label pLabel for="status">Status:</label>
+				<p-select id="status" [(ngModel)]="searchQueryData.status" [options]="">
+				</p-select>
+			</div>
+		</div>
+	}
+</div>
+<div class="search-list">
+	@for (book of overviewItems() ?? []; track $index) {
+		<book-overview-item (itemClick)="itemClick.emit($event)" [bookData]="book">
+		</book-overview-item>
+	}
+</div>
+
+@if (showLoadMore && !!overviewItems() && overviewItems()!.length > 0) {
+	<div class="load-more-button-wrapper">
+		<button pButton severity="primary" (click)="loadMore.emit()">
+			Mehr laden
+		</button>
+	</div>
+}

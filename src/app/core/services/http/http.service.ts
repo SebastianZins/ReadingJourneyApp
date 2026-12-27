@@ -1,5 +1,5 @@
 import { HttpClient, HttpParams } from "@angular/common/http";
-import { APP_CONSTANTS } from "../../app.constants";
+import { APP_CONSTANTS } from "../../../app.constants";
 import { inject, Injectable } from "@angular/core";
 import { Observable } from "rxjs";
 

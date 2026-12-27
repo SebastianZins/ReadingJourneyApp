@@ -1,11 +1,11 @@
-import { APP_CONSTANTS } from "../../app.constants";
+import { IReadingSessionQuery } from "../../models/books/library/readingSession.Query.model";
+import { IReadingSession } from "../../models/books/library/readingSession.model";
+import { APP_CONSTANTS } from "../../../app.constants";
+import { BusyIconService } from "../busyIcon.service";
 import { inject, Injectable } from "@angular/core";
+import { HttpService } from "../http/http.service";
 import { HttpParams } from "@angular/common/http";
 import { Observable } from "rxjs";
-import { IReadingSession } from "../models/library/readingSession.model";
-import { IReadingSessionQuery } from "../models/library/readingSession.Query.model";
-import { BusyIconService } from "./busyIcon.service";
-import { HttpService } from "./http.service";
 
 @Injectable({ providedIn: "root" })
 export class ReadingSessionService {

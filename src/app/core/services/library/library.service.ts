@@ -1,12 +1,12 @@
-import { ILibraryQuery } from "../../models/library/libraryItem.model";
-import { ILibraryItem } from "../../models/library/libraryQuery.model";
+import { IBookSearchQuery } from "../../models/books/bookSearch/bookSearchQuery.model";
+import { IBookDetails } from "../../models/books/bookSearch/bookDetails.model";
+import { ILibraryItem } from "../../models/books/library/libraryItem.model";
 import { EReadingStatus } from "../../enums/readingStatus.enum";
-import { IBookData } from "../../models/book/bookData.model";
 import { APP_CONSTANTS } from "../../../app.constants";
 import { BusyIconService } from "../busyIcon.service";
 import { inject, Injectable } from "@angular/core";
+import { HttpService } from "../http/http.service";
 import { HttpParams } from "@angular/common/http";
-import { HttpService } from "../http.service";
 import { Observable } from "rxjs";
 
 @Injectable({ providedIn: "root" })
@@ -15,12 +15,18 @@ export class LibraryService {
   private readonly busyIcon = inject(BusyIconService);
 
   public getLibraryItems(
-    query: ILibraryQuery = {},
+    orderBy: string,
+    orderAscending: boolean,
+    query: IBookSearchQuery = {},
   ): Observable<ILibraryItem[]> {
     return this.busyIcon.track(
       this._http.post<ILibraryItem[]>(
         APP_CONSTANTS.API.library.getLibraryItems,
-        query,
+        {
+          ...query,
+          orderBy: orderBy,
+          orderAscending: orderAscending,
+        },
       ),
     );
   }
@@ -35,14 +41,9 @@ export class LibraryService {
     );
   }
 
-  public addToLibrary(item: IBookData, reading: boolean): Observable<void> {
+  public addToLibrary(item: IBookDetails, reading: boolean): Observable<void> {
     const data: ILibraryItem = {
-      // Book Data
-      bookId: item.id,
-      totalPages: item.pageCount ?? 0,
-      title: item.title!,
-      authors: [],
-      categories: [],
+      ...item,
       // User Data
       comment: item.comment,
       rating: item.rating,

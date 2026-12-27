@@ -2,10 +2,9 @@ import {
   provideHttpClientTesting,
   HttpTestingController,
 } from "@angular/common/http/testing";
+import { IBookDetails } from "../../models/books/bookSearch/bookDetails.model";
 import { describe, beforeEach, afterEach, it, expect } from "vitest";
-import { ReadingSessionService } from "../readingSession.service";
 import { EReadingStatus } from "../../enums/readingStatus.enum";
-import { IBookData } from "../../models/book/bookData.model";
 import { provideHttpClient } from "@angular/common/http";
 import { APP_CONSTANTS } from "../../../app.constants";
 import { BusyIconService } from "../busyIcon.service";
@@ -13,17 +12,20 @@ import { LibraryService } from "./library.service";
 import { TestBed } from "@angular/core/testing";
 import { firstValueFrom } from "rxjs";
 
-const book: IBookData = {
+const book: IBookDetails = {
   id: "G::dune",
   title: "Dune",
-  pageCount: 412,
-  googleId: "dune",
+  totalPages: 412,
+  authors: ["Frank Herbert"],
+  categories: ["Fiction"],
+  thumbnail: "https://books.google.com/dune",
+  rating: 4,
+  comment: "Great",
 };
 
-describe("Library and reading session API clients", () => {
+describe("LibraryService", () => {
   let http: HttpTestingController;
   let library: LibraryService;
-  let readingSessions: ReadingSessionService;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -31,23 +33,34 @@ describe("Library and reading session API clients", () => {
     });
     http = TestBed.inject(HttpTestingController);
     library = TestBed.inject(LibraryService);
-    readingSessions = TestBed.inject(ReadingSessionService);
   });
 
   afterEach(() => http.verify());
 
-  it("posts provider IDs and tracks the library search until completion", async () => {
+  it("posts filters and sort options and tracks the library search until completion", async () => {
     const busy = TestBed.inject(BusyIconService);
-    const query = { ids: [book.id], skip: 5, search: "Dune" };
-    const result = firstValueFrom(library.getLibraryItems(query));
+    const query = {
+      status: EReadingStatus.Unread,
+      author: "Herbert",
+      search: "Dune",
+    };
+    const result = firstValueFrom(
+      library.getLibraryItems("title", false, query),
+    );
     const request = http.expectOne({
       method: "POST",
       url: APP_CONSTANTS.API_BASE + "library/books",
     });
-    expect(request.request.body).toEqual(query);
+    expect(request.request.body).toEqual({
+      ...query,
+      orderBy: "title",
+      orderAscending: false,
+    });
     expect(busy.isBusy()).toBe(true);
 
-    const books = [{ bookId: book.id, status: EReadingStatus.Paused }];
+    const books = [
+      { ...book, created: 10, updated: 20, status: EReadingStatus.Unread },
+    ];
     request.flush(books);
     expect(await result).toEqual(books);
     expect(busy.isBusy()).toBe(false);
@@ -83,11 +96,7 @@ describe("Library and reading session API clients", () => {
       url: APP_CONSTANTS.API_BASE + "library/book",
     });
     expect(request.request.body).toEqual({
-      bookId: book.id,
-      totalPages: book.pageCount,
-      title: book.title,
-      authors: [],
-      categories: [],
+      ...book,
       status,
     });
     request.flush(null, { status: 200, statusText: "OK" });
@@ -117,48 +126,26 @@ describe("Library and reading session API clients", () => {
     await result;
   });
 
-  it("posts the reading session filter using the internal library item ID", async () => {
-    const query = { bookId: "entry-id", onlyPaused: true };
-    const result = firstValueFrom(readingSessions.getSessions(query));
-    const request = http.expectOne({
-      method: "POST",
-      url: APP_CONSTANTS.API_BASE + "readingSession",
-    });
-    expect(request.request.body).toEqual(query);
-    request.flush([]);
-    expect(await result).toEqual([]);
-  });
-
-  it("maps a missing session to null", async () => {
-    const result = firstValueFrom(readingSessions.getSession("session-id"));
-    const request = http.expectOne({
-      method: "GET",
-      url: APP_CONSTANTS.API_BASE + "readingSession?sessionId=session-id",
-    });
-    request.flush(null);
-    expect(await result).toBeNull();
-  });
-
-  it("updates a reading session using the version returned by the API", async () => {
-    const session = {
-      id: "session-id",
-      bookId: "entry-id",
-      userId: "owner-id",
-      createdAt: 10,
-      updatedAt: 20,
-      sessionStart: 10,
-      sessionStartPage: 0,
-      sessionEnd: null,
-      sessionEndPage: null,
-      isPaused: true,
-    };
-    const result = firstValueFrom(readingSessions.updateSession(session));
+  it("shows a hidden book and encodes comments separately", async () => {
+    const show = firstValueFrom(library.showInLibrary(book.id));
+    http
+      .expectOne({
+        method: "PATCH",
+        url: APP_CONSTANTS.API_BASE + "library/show?id=" + book.id,
+      })
+      .flush(null);
+    await show;
+    const comment = firstValueFrom(library.updateComment(book.id, "A & B"));
     const request = http.expectOne({
       method: "PATCH",
-      url: APP_CONSTANTS.API_BASE + "readingSession",
+      url:
+        APP_CONSTANTS.API_BASE +
+        "library/comment?id=" +
+        book.id +
+        "&comment=A%20%26%20B",
     });
-    expect(request.request.body).toEqual(session);
-    request.flush(null, { status: 200, statusText: "OK" });
-    await result;
+    expect(request.request.body).toBeNull();
+    request.flush(null);
+    await comment;
   });
 });

@@ -1,4 +1,3 @@
-import { TestBed } from "@angular/core/testing";
 import {
   withXsrfConfiguration,
   provideHttpClient,
@@ -9,29 +8,30 @@ import {
   provideHttpClientTesting,
   HttpTestingController,
 } from "@angular/common/http/testing";
+import { TestBed } from "@angular/core/testing";
 import {
   ActivatedRouteSnapshot,
   RouterStateSnapshot,
   provideRouter,
   Router,
 } from "@angular/router";
+import { environment } from "../../../../environments/environment";
+import { beforeEach, vi, afterEach, it, expect } from "vitest";
+import { APP_CONSTANTS } from "../../../app.constants";
+import { guestGuard } from "../../guards/guest.guard";
+import { authGuard } from "../../guards/auth.guard";
+import { MessageService } from "primeng/api";
+import { firstValueFrom } from "rxjs";
 import {
   developmentApiInterceptor,
   errorInterceptor,
   authInterceptor,
 } from "../../interceptors/interceptors";
-import { environment } from "../../../../environments/environment";
-import { IBookSearchQuery } from "../../models/book/bookSearchQuery.model";
-import { beforeEach, vi, afterEach, it, expect } from "vitest";
-import { BookSearchService } from "../bookSearch.service";
-import { APP_CONSTANTS } from "../../../app.constants";
-import { guestGuard } from "../../guards/guest.guard";
+import { IBookSearchQuery } from "../../models/books/bookSearch/bookSearchQuery.model";
+import { BookSearchService } from "../bookSearch/bookSearch.service";
 import { BusyIconService } from "../busyIcon.service";
-import { authGuard } from "../../guards/auth.guard";
-import { UserService } from "../user.service";
-import { MessageService } from "primeng/api";
+import { UserService } from "../user/user.service";
 import { AuthService } from "./auth.service";
-import { firstValueFrom } from "rxjs";
 
 const user = {
   id: "1",
@@ -193,10 +193,18 @@ it("refreshes the session and retries the book search after a 401", async () => 
   await start();
   const busyIcon = TestBed.inject(BusyIconService);
   const toast = vi.spyOn(TestBed.inject(MessageService), "add");
-  const query: IBookSearchQuery = { page: 0, title: "Dune" };
-  const result = { totalCount: 0, items: [] };
+  const query: IBookSearchQuery = { title: "Dune" };
+  const result = [
+    {
+      id: "G::dune",
+      title: "Dune",
+      totalPages: 412,
+      authors: ["Frank Herbert"],
+      categories: [],
+    },
+  ];
   const search = firstValueFrom(
-    TestBed.inject(BookSearchService).searchForBooks(query),
+    TestBed.inject(BookSearchService).searchForBooks(query, 0),
   );
   const outcome = expect(search).resolves.toEqual(result);
   expect(busyIcon.isBusy()).toBe(true);
@@ -205,7 +213,7 @@ it("refreshes the session and retries the book search after a 401", async () => 
     method: "POST",
     url: APP_CONSTANTS.API.search,
   });
-  expect(initial.request.body).toEqual(query);
+  expect(initial.request.body).toEqual({ ...query, page: 0 });
   initial.flush(null, denied);
   http
     .expectOne({ method: "POST", url: APP_CONSTANTS.API.refresh })
@@ -217,7 +225,7 @@ it("refreshes the session and retries the book search after a 401", async () => 
     method: "POST",
     url: APP_CONSTANTS.API.search,
   });
-  expect(retry.request.body).toEqual(query);
+  expect(retry.request.body).toEqual({ ...query, page: 0 });
   retry.flush(result);
   await outcome;
   expect(busyIcon.isBusy()).toBe(false);
@@ -312,3 +320,23 @@ it("registers without creating a session or intercepting a failed signup", async
   await expect(failed).rejects.toBeDefined();
   http.expectNone(APP_CONSTANTS.API.refresh);
 });
+
+it.each([
+  [401, "unauthenticated"],
+  [503, "unavailable"],
+])(
+  "resolves session check %s without granting access",
+  async (status, state) => {
+    const init = auth.initialize();
+    http.expectOne(APP_CONSTANTS.API.xsrf).flush(null);
+    await Promise.resolve();
+    http
+      .expectOne(APP_CONSTANTS.API.check)
+      .flush(null, { status, statusText: "Failed" });
+    await init;
+    expect(auth.status()).toBe(state);
+    expect(auth.isAuthenticated()).toBe(false);
+    expect(auth.pendingInitialization).toBeUndefined();
+    expect(TestBed.inject(BusyIconService).isBusy()).toBe(false);
+  },
+);

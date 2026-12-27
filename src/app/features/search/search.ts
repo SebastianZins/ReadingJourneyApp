@@ -1,235 +1,135 @@
-import { BookSearchPreview } from "./components/bookSearchPreview/bookSearchPreview";
-import { IBookSearchResult } from "../../core/models/book/bookSearchResult.model";
 import {
   WritableSignal,
   Component,
-  inject,
+  ViewChild,
   OnInit,
   signal,
+  inject,
 } from "@angular/core";
-import { IBookSearchQuery } from "../../core/models/book/bookSearchQuery.model";
-import { BookSearchService } from "../../core/services/bookSearch.service";
-import { Search as SearchIcon } from "@primeicons/angular/search";
-import { Times as TimesIcon } from "@primeicons/angular/times";
+import { BookOverviewListComponent } from "../../common/bookOverviewList/bookOverviewList";
+import { IBookDetails } from "../../core/models/books/bookSearch/bookDetails.model";
+import { RouteHelper } from "../../core/helper/route.helper";
 import { ActivatedRoute, Router } from "@angular/router";
-import { InputTextModule } from "primeng/inputtext";
-import { InputIconModule } from "primeng/inputicon";
-import { IconFieldModule } from "primeng/iconfield";
-import { APP_CONSTANTS } from "../../app.constants";
-import { CheckboxModule } from "primeng/checkbox";
-import { ButtonModule } from "primeng/button";
-import { SelectModule } from "primeng/select";
-import { FormsModule } from "@angular/forms";
-import { LabelModule } from "primeng/label";
-import { NgClass } from "@angular/common";
 import { Observable, of } from "rxjs";
+import {
+  bookSearchQueryIsEmpty,
+  IBookSearchQuery,
+} from "../../core/models/books/bookSearch/bookSearchQuery.model";
+import { BookSearchService } from "../../core/services/bookSearch/bookSearch.service";
+import { APP_CONSTANTS } from "../../app.constants";
+import { NgClass } from "@angular/common";
 
 @Component({
-  imports: [
-    ButtonModule,
-    InputTextModule,
-    SearchIcon,
-    InputIconModule,
-    FormsModule,
-    SelectModule,
-    CheckboxModule,
-    LabelModule,
-    TimesIcon,
-    IconFieldModule,
-    BookSearchPreview,
-    NgClass,
-  ],
-  selector: "app-search",
+  imports: [BookOverviewListComponent, NgClass],
+  selector: "search",
   styleUrl: "./search.scss",
   templateUrl: "./search.html",
 })
-export class Search implements OnInit {
-  public showAllFilterOptions = false;
-  public selectedLanguage = "de"; // Default language is German
-  public languages = APP_CONSTANTS.LANGUAGES;
+export class SearchComponent implements OnInit {
+  @ViewChild("bookOverviewList", { static: true })
+  bookOverviewList!: BookOverviewListComponent;
+  public showAllFilterOptions = signal(false);
+  public dataLoaded = signal(false);
+  public readonly route = "/" + APP_CONSTANTS.ROUTES.search;
 
-  private _page: number = 0;
+  public page = signal(0);
+  public query: WritableSignal<IBookSearchQuery> = signal({});
 
-  public dataLoaded: boolean = false;
-  public searchQuery?: string;
-  public titleQuery?: string;
-  public doExcludeTitleQuery: boolean = false;
-  public authorQuery?: string;
-  public doExcludeAuthorQuery: boolean = false;
-  public publisherQuery?: string;
-  public doExcludePublisherQuery: boolean = false;
-  public subjectQuery?: string;
-  public doExcludeSubjectQuery: boolean = false;
-  public isbnQuery?: string;
-
-  private _router = inject(Router);
-
-  public searchResults: WritableSignal<undefined | IBookSearchResult> =
+  public overviewItems: WritableSignal<undefined | IBookDetails[]> =
     signal(undefined);
 
   private readonly _bookSearchService = inject(BookSearchService);
-
-  public get searchQueryIsEmpty(): boolean {
-    return (
-      (!this.searchQuery || this.searchQuery === "") &&
-      (!this.titleQuery || this.titleQuery === "") &&
-      (!this.authorQuery || this.authorQuery === "") &&
-      (!this.publisherQuery || this.publisherQuery === "") &&
-      (!this.subjectQuery || this.subjectQuery === "") &&
-      (!this.isbnQuery || this.isbnQuery === "") &&
-      this.selectedLanguage === "de"
-    );
-  }
-
+  private readonly _router = inject(Router);
   private readonly _activatedRoute = inject(ActivatedRoute);
 
   public ngOnInit(): void {
-    const parseStringParamMap = (name: string): string | undefined =>
-      this._activatedRoute.snapshot.paramMap.get(name) ?? undefined;
-    const parseBoolParamMap = (name: string): boolean =>
-      JSON.parse(this._activatedRoute.snapshot.paramMap.get(name) ?? "false");
-
-    const query = this._activatedRoute.snapshot.paramMap.get("search");
-    this.selectedLanguage = parseStringParamMap("language") ?? "de";
-    this.searchQuery = parseStringParamMap("search");
-    this.titleQuery = parseStringParamMap("title");
-    this.authorQuery = parseStringParamMap("author");
-    this.publisherQuery = parseStringParamMap("publisher");
-    this.subjectQuery = parseStringParamMap("subject");
-    this.isbnQuery = parseStringParamMap("isbn");
-    this.doExcludeTitleQuery = parseBoolParamMap("negateTitle");
-    this.doExcludeAuthorQuery = parseBoolParamMap("negateAuthor");
-    this.doExcludePublisherQuery = parseBoolParamMap("negatePublisher");
-    this.doExcludeSubjectQuery = parseBoolParamMap("negateSubject");
-    if (!!query && query !== "") {
-      this.searchQuery = query;
-      this.onSearch();
+    const params = new RouteHelper(this._activatedRoute.snapshot.paramMap);
+    const search = params.parseStringParamMap("search");
+    const queryData: IBookSearchQuery = {
+      language: params.parseStringParamMap("language") ?? "de",
+      search,
+      title: params.parseStringParamMap("title"),
+      author: params.parseStringParamMap("author"),
+      publisher: params.parseStringParamMap("publisher"),
+      subject: params.parseStringParamMap("subject"),
+      isbn: params.parseStringParamMap("isbn"),
+      issn: params.parseStringParamMap("issn"),
+    };
+    if (!bookSearchQueryIsEmpty(queryData)) {
+      this.bookOverviewList.searchQueryData = { ...queryData };
+      this.query.set(queryData);
+      this._runSearch();
     }
   }
 
-  private _loadBookData(): Observable<IBookSearchResult | undefined> {
-    if (this.searchQueryIsEmpty) {
+  private _loadBookData(page: number): Observable<IBookDetails[] | undefined> {
+    if (bookSearchQueryIsEmpty(this.query())) {
       return of(undefined);
     }
-    const query: IBookSearchQuery = {
-      page: this._page,
-      language: this.selectedLanguage,
-      search: this.searchQuery,
-      title: this.titleQuery,
-      author: this.authorQuery,
-      publisher: this.publisherQuery,
-      subject: this.subjectQuery,
-      isbn: this.isbnQuery,
-      issn: undefined,
-      negateTitle: this.doExcludeTitleQuery,
-      negateAuthor: this.doExcludeAuthorQuery,
-      negatePublisher: this.doExcludePublisherQuery,
-      negateSubject: this.doExcludeSubjectQuery,
-    };
 
-    return this._bookSearchService.searchForBooks(query);
+    return this._bookSearchService.searchForBooks(this.query(), page);
   }
 
-  public changeShowAllFilterOptions(): void {
-    this.showAllFilterOptions = !this.showAllFilterOptions;
-    if (!this.showAllFilterOptions) {
-      this._clearAdditionalFilters();
-    }
+  public onSearch(query: IBookSearchQuery = this.query()): void {
+    this.query.set({ ...query });
+    this.bookOverviewList.updateQueryParamMap();
+    this._runSearch();
   }
 
-  public onSearch(): void {
-    this._updateQueryParamMap();
-
-    const undefinedOrEmpty = (value?: string): boolean =>
-      !!value && value.length > 0;
-    if (
-      undefinedOrEmpty(this.titleQuery) ||
-      undefinedOrEmpty(this.authorQuery) ||
-      undefinedOrEmpty(this.publisherQuery) ||
-      undefinedOrEmpty(this.subjectQuery) ||
-      undefinedOrEmpty(this.isbnQuery)
-    ) {
-      this.showAllFilterOptions = true;
+  private _runSearch(): void {
+    if (!this.bookOverviewList.areAdditionalFiltersUnset) {
+      this.showAllFilterOptions.set(true);
     }
 
-    this._page = 0;
-    this._loadBookData().subscribe({
+    this.page.set(0);
+    const query = this.query();
+    this.dataLoaded.set(false);
+    this._loadBookData(0).subscribe({
       next: (result) => {
+        if (query !== this.query()) return;
         if (result) {
-          this.dataLoaded = true;
-          this.searchResults.set(result);
+          this.overviewItems.set(result);
+          this.dataLoaded.set(true);
         } else {
-          this.searchResults.set(undefined);
-          this.dataLoaded = false;
+          this.overviewItems.set(undefined);
+          this.dataLoaded.set(false);
         }
       },
       error: () => {
-        this.searchResults.set(undefined);
-        this.dataLoaded = false;
+        if (query !== this.query()) return;
+        this.overviewItems.set(undefined);
+        this.dataLoaded.set(false);
       },
     });
   }
 
   public loadMore(): void {
-    this._page++;
-    this._loadBookData().subscribe((result) => {
-      const storedResults = this.searchResults();
+    if (!this.dataLoaded() || !this.overviewItems()?.length) return;
+
+    const query = this.query();
+    const nextPage = this.page() + 1;
+    this._loadBookData(nextPage).subscribe((result) => {
+      if (this.query() !== query || this.page() >= nextPage) return;
+      const storedResults = this.overviewItems();
       if (!result || !storedResults) {
         return;
       }
 
-      const items = [...storedResults.items];
-      const googleIds = new Set(items.map((book) => book.googleId));
-      for (const book of result.items) {
-        if (!googleIds.has(book.googleId)) {
-          items.push(book);
-          googleIds.add(book.googleId);
+      const items = [...storedResults];
+      const ids = new Set(items.map((book) => book.id));
+      for (const newBook of result) {
+        if (!ids.has(newBook.id)) {
+          items.push(newBook);
+          ids.add(newBook.id);
         }
       }
 
-      this.searchResults.set({ ...storedResults, items });
+      this.overviewItems.set(items);
+      this.page.set(nextPage);
     });
   }
 
-  private _clearAdditionalFilters(): void {
-    this.titleQuery = undefined;
-    this.doExcludeTitleQuery = false;
-    this.authorQuery = undefined;
-    this.doExcludeAuthorQuery = false;
-    this.publisherQuery = undefined;
-    this.doExcludePublisherQuery = false;
-    this.subjectQuery = undefined;
-    this.doExcludeSubjectQuery = false;
-    this.isbnQuery = undefined;
-    this._updateQueryParamMap();
-  }
-
-  private _updateQueryParamMap(): void {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const queryData: any = {
-      language: this.selectedLanguage,
-    };
-    if (this.searchQuery) queryData.search = this.searchQuery;
-    if (this.titleQuery) queryData.title = this.titleQuery;
-    if (this.authorQuery) queryData.author = this.authorQuery;
-    if (this.publisherQuery) queryData.publisher = this.publisherQuery;
-    if (this.subjectQuery) queryData.subject = this.subjectQuery;
-    if (this.isbnQuery) queryData.isbn = this.isbnQuery;
-    if (this.doExcludeTitleQuery)
-      queryData.negateTitle = this.doExcludeTitleQuery;
-    if (this.doExcludeAuthorQuery)
-      queryData.negateAuthor = this.doExcludeAuthorQuery;
-    if (this.doExcludePublisherQuery)
-      queryData.negatePublisher = this.doExcludePublisherQuery;
-    if (this.doExcludeSubjectQuery)
-      queryData.negateSubject = this.doExcludeSubjectQuery;
-
-    this._router.navigate(["/" + APP_CONSTANTS.ROUTES.search, queryData]);
-  }
-
-  public clearSearch(): void {
-    this.searchQuery = undefined;
-    this.selectedLanguage = "de";
-    this._clearAdditionalFilters();
+  public showDetails(bookId: string): void {
+    this._router.navigate([APP_CONSTANTS.ROUTES.bookDetails, { id: bookId }]);
   }
 }

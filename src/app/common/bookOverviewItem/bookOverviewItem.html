@@ -1,4 +1,7 @@
-<div class="card hoverable" (click)="showDetails()">
+<div
+	class="card hoverable"
+	(click)="bookData?.id ? itemClick.emit(bookData!.id) : {}"
+>
 	<div class="preview">
 		@if (coverUrl) {
 			<img [src]="coverUrl" alt="" (error)="coverUrl = undefined" />

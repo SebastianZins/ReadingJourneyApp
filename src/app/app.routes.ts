@@ -26,12 +26,9 @@ export const routes: Routes = [
   },
   {
     path: APP_CONSTANTS.ROUTES.library,
-    data: {
-      title: "Bibliothek",
-      description: "Hier findest du bald deine Bücher.",
-    },
     canActivate: [authGuard],
-    component: Placeholder,
+    loadComponent: () =>
+      import("./features/library/library").then((m) => m.LibraryComponent),
   },
   {
     path: APP_CONSTANTS.ROUTES.read,
@@ -55,7 +52,7 @@ export const routes: Routes = [
     path: APP_CONSTANTS.ROUTES.search,
     canActivate: [authGuard],
     loadComponent: () =>
-      import("./features/search/search").then((m) => m.Search),
+      import("./features/search/search").then((m) => m.SearchComponent),
   },
   {
     path: APP_CONSTANTS.ROUTES.bookDetails,

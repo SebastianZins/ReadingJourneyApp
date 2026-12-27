@@ -1,20 +1,17 @@
-import { TestBed } from "@angular/core/testing";
-import { provideRouter, Router } from "@angular/router";
-import { RouterTestingHarness } from "@angular/router/testing";
-import { of } from "rxjs";
-import { beforeEach, expect, it, vi } from "vitest";
-import { routes } from "../../app.routes";
-import { IBookData } from "../../core/models/book/bookData.model";
-import { AuthService } from "../../core/services/auth/auth.service";
-import { BookSearchService } from "../../core/services/bookSearch.service";
+import { BookSearchService } from "../../core/services/bookSearch/bookSearch.service";
+import { IBookDetails } from "../../core/models/books/bookSearch/bookDetails.model";
 import { LibraryService } from "../../core/services/library/library.service";
+import { AuthService } from "../../core/services/auth/auth.service";
+import { RouterTestingHarness } from "@angular/router/testing";
+import { provideRouter, Router } from "@angular/router";
+import { vi, beforeEach, it, expect } from "vitest";
+import { TestBed } from "@angular/core/testing";
 import { BookDetails } from "./bookDetails";
+import { routes } from "../../app.routes";
+import { of } from "rxjs";
 
-const book: IBookData = {
+const book: IBookDetails = {
   id: "G::dune",
-  googleId: "dune",
-  kind: "books#volume",
-  googleEtag: "volume-version",
   title: "Dune",
   subtitle: "Der Wüstenplanet",
   authors: ["Frank Herbert", "Brian Herbert"],
@@ -23,8 +20,7 @@ const book: IBookData = {
   description: "<p>Ein Roman über <em>Arrakis</em>.</p>",
   isbn10: "0441172717",
   isbn13: "9780441172719",
-  pageCount: 412,
-  printType: "BOOK",
+  totalPages: 412,
   categories: [
     "Fiction / Science Fiction / General",
     "Fiction / Science Fiction",
@@ -40,7 +36,12 @@ const book: IBookData = {
 const getBookDetails = vi.fn<BookSearchService["getBookDetails"]>();
 const addToLibrary = vi.fn<LibraryService["addToLibrary"]>();
 
+const updateRating = vi.fn(),
+  updateComment = vi.fn(),
+  removeFromLibrary = vi.fn();
 beforeEach(() => {
+  for (const action of [updateRating, updateComment, removeFromLibrary])
+    action.mockReset().mockReturnValue(of(undefined));
   getBookDetails.mockReset();
   addToLibrary.mockReset().mockReturnValue(of(undefined));
   TestBed.configureTestingModule({
@@ -48,13 +49,21 @@ beforeEach(() => {
       provideRouter(routes),
       { provide: AuthService, useValue: { isAuthenticated: () => true } },
       { provide: BookSearchService, useValue: { getBookDetails } },
-      { provide: LibraryService, useValue: { addToLibrary } },
+      {
+        provide: LibraryService,
+        useValue: {
+          addToLibrary,
+          updateRating,
+          updateComment,
+          removeFromLibrary,
+        },
+      },
     ],
   });
 });
 
 it("resolves and renders the book for the route ID", async () => {
-  getBookDetails.mockReturnValue(of(book));
+  getBookDetails.mockReturnValue(of({ ...book }));
   const harness = await RouterTestingHarness.create();
   await harness.navigateByUrl("/bookDetails;id=G%3A%3Adune", BookDetails);
 
@@ -89,12 +98,10 @@ it("resolves and renders the book for the route ID", async () => {
     "1965",
     "Deutsch",
     "412",
-    "Buch",
     "Nicht als Erwachseneninhalt eingestuft",
     "9780441172719",
     "0441172717",
   ]);
-  expect(page?.textContent).not.toContain(book.googleEtag);
   expect(page?.textContent).not.toContain(book.categories?.[0]);
   expect(page?.querySelector("img")?.getAttribute("src")).toBe(
     "https://books.google.com/dune",
@@ -105,7 +112,7 @@ it.each([
   ["In Bibliothek", false],
   ["Lesen", true],
 ])("saves the book when clicking %s", async (label, reading) => {
-  getBookDetails.mockReturnValue(of(book));
+  getBookDetails.mockReturnValue(of({ ...book }));
   const harness = await RouterTestingHarness.create(
     "/bookDetails;id=G%3A%3Adune",
   );
@@ -117,10 +124,19 @@ it.each([
   button!.click();
 
   expect(addToLibrary).toHaveBeenCalledExactlyOnceWith(book, reading);
+  await harness.fixture.whenStable();
+  expect(harness.routeNativeElement?.textContent).toContain(
+    "Aus Bibliothek löschen",
+  );
+  expect(
+    Array.from(harness.routeNativeElement!.querySelectorAll("button")).some(
+      (button) => button.textContent?.trim() === "Lesen",
+    ),
+  ).toBe(!reading);
 });
 
 it("shows the book placeholder when the thumbnail fails to load", async () => {
-  getBookDetails.mockReturnValue(of(book));
+  getBookDetails.mockReturnValue(of({ ...book }));
   const harness = await RouterTestingHarness.create(
     "/bookDetails;id=G%3A%3Adune",
   );
@@ -137,7 +153,7 @@ it("shows the book placeholder when the thumbnail fails to load", async () => {
 it.each([null, undefined])(
   "shows the placeholder for a %s thumbnail",
   async (thumbnail) => {
-    getBookDetails.mockReturnValue(of({ ...book, thumbnail } as IBookData));
+    getBookDetails.mockReturnValue(of({ ...book, thumbnail } as IBookDetails));
     const harness = await RouterTestingHarness.create(
       "/bookDetails;id=G%3A%3Adune",
     );
@@ -161,4 +177,37 @@ it("redirects home when no book matches the ID", async () => {
 
   expect(getBookDetails).toHaveBeenCalledExactlyOnceWith("G::missing");
   expect(TestBed.inject(Router).url).toBe("/home");
+});
+
+it("updates unread books without adding duplicates and removes by provider ID", async () => {
+  getBookDetails.mockReturnValue(of({ ...book, status: 0 }));
+  const harness = await RouterTestingHarness.create();
+  const details = await harness.navigateByUrl(
+    "/bookDetails;id=G%3A%3Adune",
+    BookDetails,
+  );
+  expect(details.isInLibrary).toBe(true);
+  details.updateRating(4);
+  details.updateComment("Good");
+  expect(updateRating).toHaveBeenCalledWith(book.id, 4);
+  expect(updateComment).toHaveBeenCalledWith(book.id, "Good");
+  expect(addToLibrary).not.toHaveBeenCalled();
+  details.removeFromLibrary();
+  expect(removeFromLibrary).toHaveBeenCalledWith(book.id);
+  expect(details.isInLibrary).toBe(false);
+});
+it("handles an unknown language and saves the first rating with the new entry", async () => {
+  getBookDetails.mockReturnValue(of({ ...book, language: "xyz" }));
+  const harness = await RouterTestingHarness.create();
+  const details = await harness.navigateByUrl(
+    "/bookDetails;id=G%3A%3Adune",
+    BookDetails,
+  );
+  expect(details.facts()).toContainEqual({ label: "Sprache", value: "xyz" });
+  details.updateRating(5);
+  expect(addToLibrary).toHaveBeenCalledWith(
+    expect.objectContaining({ id: book.id, rating: 5 }),
+    false,
+  );
+  expect(details.isInLibrary).toBe(true);
 });

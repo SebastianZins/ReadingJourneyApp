@@ -3,6 +3,22 @@
   flex-direction: column;
 }
 
+.label-and-checkbox > label {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.clear-icon {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 1rem;
+  transition: color 0.2s ease-in-out;
+
+  &:hover {
+    color: var(--primary);
+  }
+}
+
 .preview img,
 .cover-placeholder {
   display: block;

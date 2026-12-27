@@ -3,13 +3,13 @@ import {
   linkedSignal,
   Component,
   computed,
-  inject,
   signal,
+  inject,
 } from "@angular/core";
+import { IBookDetails } from "../../core/models/books/bookSearch/bookDetails.model";
 import { normalizeCoverUrl } from "../../core/helper/normalizeCoverUrl.helper";
 import { LibraryService } from "../../core/services/library/library.service";
 import { EReadingStatus } from "../../core/enums/readingStatus.enum";
-import { IBookData } from "../../core/models/book/bookData.model";
 import { APP_CONSTANTS } from "../../app.constants";
 import { TextareaModule } from "primeng/textarea";
 import { ActivatedRoute } from "@angular/router";
@@ -17,7 +17,7 @@ import { Book } from "@primeicons/angular/book";
 import { ButtonModule } from "primeng/button";
 import { RatingModule } from "primeng/rating";
 import { FormsModule } from "@angular/forms";
-import { EMPTY, map } from "rxjs";
+import { map, EMPTY } from "rxjs";
 
 @Component({
   imports: [Book, ButtonModule, RatingModule, FormsModule, TextareaModule],
@@ -28,12 +28,12 @@ import { EMPTY, map } from "rxjs";
 export class BookDetails {
   private _libraryService = inject(LibraryService);
 
-  public readonly bookData: WritableSignal<IBookData | undefined> =
+  public readonly bookData: WritableSignal<IBookDetails | undefined> =
     signal(undefined);
 
   constructor() {
     inject(ActivatedRoute)
-      .data.pipe(map(({ bookData }) => bookData as IBookData))
+      .data.pipe(map(({ bookData }) => bookData as IBookDetails))
       .subscribe((data) => {
         this.bookData.set(data);
       });
@@ -69,16 +69,11 @@ export class BookDetails {
       { label: "Erschienen", value: book.publishedDate },
       {
         label: "Sprache",
-        value: APP_CONSTANTS.LANGUAGES.find((l) => l.code === book.language)!
-          .label,
-      },
-      { label: "Seiten", value: book.pageCount },
-      {
-        label: "Publikationstyp",
         value:
-          book.printType &&
-          (APP_CONSTANTS.PUBLICATION_TYPES[book.printType] ?? book.printType),
+          APP_CONSTANTS.LANGUAGES.find((l) => l.code === book.language)
+            ?.label ?? book.language,
       },
+      { label: "Seiten", value: book.totalPages },
       {
         label: "Alterseinstufung",
         value:
@@ -97,12 +92,9 @@ export class BookDetails {
 
   public addToLibrary(): void {
     this._libraryService.addToLibrary(this.bookData()!, false).subscribe(() => {
-      this.bookData.update((data) => {
-        if (data) {
-          data.status = EReadingStatus.Unread;
-        }
-        return data;
-      });
+      this.bookData.update((data) =>
+        data ? { ...data, status: EReadingStatus.Unread } : data,
+      );
     });
   }
 
@@ -110,33 +102,22 @@ export class BookDetails {
     this._libraryService
       .removeFromLibrary(this.bookData()!.id)
       .subscribe(() => {
-        this.bookData.update((data) => {
-          if (data) {
-            data.status = undefined;
-          }
-          return data;
-        });
+        this.bookData.update((data) =>
+          data ? { ...data, status: undefined } : data,
+        );
       });
   }
 
   public startReading(): void {
     this._libraryService.addToLibrary(this.bookData()!, true).subscribe(() => {
-      this.bookData.update((data) => {
-        if (data) {
-          data.status = EReadingStatus.Reading;
-        }
-        return data;
-      });
+      this.bookData.update((data) =>
+        data ? { ...data, status: EReadingStatus.Reading } : data,
+      );
     });
   }
 
   public updateRating(rating: number): void {
-    this.bookData.update((data) => {
-      if (data) {
-        data.rating = rating;
-      }
-      return data;
-    });
+    this.bookData.update((data) => (data ? { ...data, rating: rating } : data));
 
     if (!this.bookData()?.rating) {
       return;
@@ -152,12 +133,9 @@ export class BookDetails {
   }
 
   public updateComment(comment: string): void {
-    this.bookData.update((data) => {
-      if (data) {
-        data.comment = comment;
-      }
-      return data;
-    });
+    this.bookData.update((data) =>
+      data ? { ...data, comment: comment } : data,
+    );
 
     if (!this.bookData()?.comment) {
       return;

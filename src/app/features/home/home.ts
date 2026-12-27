@@ -1,4 +1,4 @@
-import { UserService } from "../../core/services/user.service";
+import { UserService } from "../../core/services/user/user.service";
 import { Search } from "@primeicons/angular/search";
 import { APP_CONSTANTS } from "../../app.constants";
 import { Component, inject } from "@angular/core";

@@ -2,7 +2,7 @@ import { AuthService } from "./core/services/auth/auth.service";
 import { vi, beforeEach, afterEach, it, expect } from "vitest";
 import { ThemeService } from "./core/services/theme.service";
 import { BusyIconService } from "./core/services/busyIcon.service";
-import { UserService } from "./core/services/user.service";
+import { UserService } from "./core/services/user/user.service";
 import { provideRouter, Router } from "@angular/router";
 import { APP_CONSTANTS } from "./app.constants";
 import { TestBed } from "@angular/core/testing";
@@ -53,9 +53,9 @@ it("renders the shell and switches themes", () => {
   );
   status.set("unavailable");
   f.detectChanges();
-  expect(f.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
-    "Erneut versuchen",
-  );
+  expect(
+    f.nativeElement.querySelector('[role="alert"]')?.textContent,
+  ).toContain("Erneut versuchen");
 });
 
 it("shows the busy overlay until every subscribed observable has settled", () => {

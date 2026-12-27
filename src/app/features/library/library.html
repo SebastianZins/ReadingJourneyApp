@@ -1,0 +1,15 @@
+<section class="page-section full">
+	<small>Suche nach Büchern</small>
+	<h1>Suche</h1>
+	<div class="page-content-wrapper">
+		<book-overview-list
+			#bookOverviewList
+			[showAllFilterOptions]="showAllFilterOptions"
+			[dataLoaded]="true"
+			[overviewItems]="overviewItems"
+			(searchBooks)="onSearch($event)"
+			[parentRoute]="route"
+		>
+		</book-overview-list>
+	</div>
+</section>
