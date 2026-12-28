@@ -62,10 +62,12 @@ export class SearchComponent implements OnInit {
     );
     const params = new RouteHelper(this._activatedRoute.snapshot.paramMap);
     const search = params.parseStringParamMap("search");
+    const isbnSearch = /^97[89]\d{10}$/.test(search?.replaceAll("-", "") ?? "");
     const queryData: IBookSearchQuery = {
       language:
         params.parseStringParamMap("language") ??
-        (params.parseStringParamMap("isbn") ||
+        (isbnSearch ||
+        params.parseStringParamMap("isbn") ||
         params.parseStringParamMap("issn")
           ? undefined
           : "de"),

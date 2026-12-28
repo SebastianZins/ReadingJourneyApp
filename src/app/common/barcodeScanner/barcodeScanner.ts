@@ -14,6 +14,12 @@ import { TooltipModule } from "primeng/tooltip";
 
 export type PublicationCode = { isbn: string } | { issn: string };
 
+export async function googleScanQuery(code: PublicationCode) {
+  if ("issn" in code) return code;
+  const { parse } = await import("isbn3");
+  return { search: parse(code.isbn)?.isbn13h ?? code.isbn };
+}
+
 export function publicationCode(raw: string): PublicationCode | null {
   if (!/^97[789]\d{10}$/.test(raw)) return null;
   const sum = [...raw].reduce((n, d, i) => n + Number(d) * (i % 2 ? 3 : 1), 0);

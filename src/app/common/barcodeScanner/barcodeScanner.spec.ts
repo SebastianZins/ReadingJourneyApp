@@ -1,6 +1,10 @@
 import { it, expect, vi } from "vitest";
 import { TestBed } from "@angular/core/testing";
-import { BarcodeScanner, publicationCode } from "./barcodeScanner";
+import {
+  BarcodeScanner,
+  googleScanQuery,
+  publicationCode,
+} from "./barcodeScanner";
 it("validates publication prefixes and EAN and computes the ISSN check digit", () => {
   expect(publicationCode("9780441172719")).toEqual({ isbn: "9780441172719" });
   expect(publicationCode("9771234567003")).toEqual({ issn: "12345679" });
@@ -25,4 +29,13 @@ it("releases a camera granted after closing the dialog", async () => {
     if (original) Object.defineProperty(navigator, "mediaDevices", original);
     else Reflect.deleteProperty(navigator, "mediaDevices");
   }
+});
+
+it("uses the publisher ranges for ISBN-13 and keeps the ISSN filter", async () => {
+  expect(await googleScanQuery({ isbn: "9791091146135" })).toEqual({
+    search: "979-10-91146-13-5",
+  });
+  expect(await googleScanQuery({ issn: "12345679" })).toEqual({
+    issn: "12345679",
+  });
 });

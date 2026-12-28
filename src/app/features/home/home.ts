@@ -1,5 +1,6 @@
 import {
   BarcodeScanner,
+  googleScanQuery,
   PublicationCode,
 } from "../../common/barcodeScanner/barcodeScanner";
 import { UserService } from "../../core/services/user/user.service";
@@ -67,8 +68,11 @@ export class Home implements OnInit {
     );
   }
 
-  onScan(code: PublicationCode) {
-    this.router.navigate(["/" + this.routes.search, code]);
+  async onScan(code: PublicationCode) {
+    this.router.navigate([
+      "/" + this.routes.search,
+      await googleScanQuery(code),
+    ]);
   }
   onSearch(): void {
     this.router.navigate([

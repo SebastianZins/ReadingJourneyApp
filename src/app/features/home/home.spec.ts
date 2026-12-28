@@ -113,7 +113,7 @@ it("keeps an empty library useful and supports retrying a failed load", () => {
   expect(root.querySelector('[role="alert"]')).toBeNull();
 });
 
-it("opens the scanned ISBN without a stale search or language restriction", () => {
+it("opens the scanned ISBN without a stale search or language restriction", async () => {
   home.mockReturnValue(of({ session: null, sessionBook: null, books: [] }));
   const { fixture, root } = render();
   expect(root.querySelector("barcode-scanner + input")).not.toBeNull();
@@ -123,6 +123,9 @@ it("opens the scanned ISBN without a stale search or language restriction", () =
   const nav = vi
     .spyOn(TestBed.inject(Router), "navigate")
     .mockResolvedValue(true);
-  fixture.componentInstance.onScan({ isbn: "9780441172719" });
-  expect(nav).toHaveBeenCalledWith(["/search", { isbn: "9780441172719" }]);
+  await fixture.componentInstance.onScan({ isbn: "9780441172719" });
+  expect(nav).toHaveBeenCalledWith([
+    "/search",
+    { search: "978-0-441-17271-9" },
+  ]);
 });

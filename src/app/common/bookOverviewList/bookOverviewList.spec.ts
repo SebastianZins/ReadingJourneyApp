@@ -197,3 +197,12 @@ it("runs a scan as a fresh identifier search", () => {
   expect(search).toHaveBeenCalledWith({ issn: "12345679" });
   expect(list.showAllFilterOptions()).toBe(true);
 });
+
+it("keeps the plain ISBN for local library scans", async () => {
+  const { list, fixture } = setup();
+  fixture.detectChanges();
+  const search = vi.fn();
+  list.searchBooks.subscribe(search);
+  await list.onScan({ isbn: "9780441172719" });
+  expect(search).toHaveBeenCalledExactlyOnceWith({ isbn: "9780441172719" });
+});

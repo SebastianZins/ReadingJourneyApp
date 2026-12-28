@@ -188,8 +188,9 @@ it("renders newly loaded books as soon as the next page arrives", async () => {
 
   await fixture.whenStable();
   const input = element.querySelector<HTMLInputElement>(".search-bar input")!;
-  const searchButton =
-    element.querySelector<HTMLButtonElement>(".search-bar > button")!;
+  const searchButton = element.querySelector<HTMLButtonElement>(
+    ".search-bar > button",
+  )!;
   expect(searchButton.disabled).toBe(true);
 
   input.value = "Buch";
@@ -248,4 +249,44 @@ it("restores an author-only search and ignores an older response after a new sea
   await harness.fixture.whenStable();
   expect(search.overviewItems()?.map((item) => item.id)).toEqual(["G::new"]);
   expect(search.page()).toBe(0);
+});
+
+it("searches Google by formatted ISBN without stale filters and restores it without a language limit", async () => {
+  const searchForBooks = vi.fn().mockReturnValue(of([]));
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([{ path: "search", component: SearchComponent }]),
+      { provide: BookSearchService, useValue: { searchForBooks } },
+    ],
+  });
+  const harness = await RouterTestingHarness.create();
+  const page = await harness.navigateByUrl("/search", SearchComponent);
+  page.bookOverviewList.searchQueryData = {
+    title: "old",
+    language: "de",
+    isbn: "old",
+  };
+  await page.bookOverviewList.onScan({ isbn: "9780441172719" });
+  await harness.fixture.whenStable();
+  expect(searchForBooks).toHaveBeenCalledExactlyOnceWith(
+    { search: "978-0-441-17271-9" },
+    0,
+  );
+  expect(TestBed.inject(Router).url).toBe("/search;search=978-0-441-17271-9");
+  expect(page.showAllFilterOptions()).toBe(false);
+});
+it("restores the formatted ISBN without an implicit German language filter", async () => {
+  const searchForBooks = vi.fn().mockReturnValue(of([]));
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([{ path: "search", component: SearchComponent }]),
+      { provide: BookSearchService, useValue: { searchForBooks } },
+    ],
+  });
+  await RouterTestingHarness.create("/search;search=978-0-441-17271-9");
+  expect(searchForBooks).toHaveBeenCalledTimes(1);
+  expect(searchForBooks.mock.calls.at(-1)?.[0].search).toBe(
+    "978-0-441-17271-9",
+  );
+  expect(searchForBooks.mock.calls.at(-1)?.[0].language).toBeUndefined();
 });
