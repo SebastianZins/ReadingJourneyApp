@@ -180,3 +180,20 @@ it("requires a search term beyond language and accepts ISSN alone", () => {
   );
   expect(list.bookSearchQueryIsEmpty({ issn: "1234-5678" })).toBe(false);
 });
+
+it("runs a scan as a fresh identifier search", () => {
+  const { list, fixture, root } = setup();
+  fixture.detectChanges();
+  expect(
+    root.querySelector("barcode-scanner + p-iconfield input"),
+  ).not.toBeNull();
+  expect(
+    root.querySelector('barcode-scanner button svg[data-p-icon="barcode"]'),
+  ).not.toBeNull();
+  const search = vi.fn();
+  list.searchBooks.subscribe(search);
+  list.searchQueryData = { title: "old", language: "de" };
+  list.onScan({ issn: "12345679" });
+  expect(search).toHaveBeenCalledWith({ issn: "12345679" });
+  expect(list.showAllFilterOptions()).toBe(true);
+});

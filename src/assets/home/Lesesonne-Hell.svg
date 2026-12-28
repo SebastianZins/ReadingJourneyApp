@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="136" viewBox="0 0 420 136">
+  <defs>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#427fc4" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#427fc4" stop-opacity=".025"/>
+    </linearGradient>
+    <g id="leaf" stroke-linejoin="round">
+      <path d="M210 89 Q180 65 130 69 L111 104 Q172 97 210 119 Z" fill="#427fc4" fill-opacity=".08"/>
+      <path d="M210 113 Q174 91 115 97 M210 106 Q174 85 119 90" opacity=".58"/>
+      <path d="M0 105 Q47 105 85 82 Q103 72 127 75 M0 117 Q53 116 96 92 Q108 85 121 84" opacity=".65"/>
+      <path d="M0 129 Q53 129 98 111 Q156 101 205 124 L210 124"/>
+    </g>
+  </defs>
+  <g stroke="#427fc4" stroke-width="1.55" stroke-linecap="round" fill="none">
+    <path d="M163 70 A48 48 0 0 1 257 70 Q228 74 210 89 Q192 74 163 70" fill="url(#sun)" stroke="none"/>
+    <path d="M163 70 A48 48 0 0 1 257 70"/>
+    <path d="M210 7 V21 M181 12 L187 25 M156 29 L167 38 M140 53 L153 57 M239 12 L233 25 M264 29 L253 38 M280 53 L267 57"/>
+    <use href="#leaf"/>
+    <use href="#leaf" transform="translate(420 0) scale(-1 1)"/>
+    <path d="M75 48 q6 -1 10 5 q2 -6 9 -7 M99 35 q4 -1 7 3 q2 -4 6 -5 M313 48 q6 -1 9 4 q3 -6 9 -6" opacity=".75"/>
+  </g>
+</svg>

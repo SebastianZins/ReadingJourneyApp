@@ -122,7 +122,11 @@ export class LibraryComponent implements OnInit {
     const queryData: IBookSearchQuery = {
       language:
         params.parseStringParamMap("language") ??
-        (this.reading ? undefined : "de"),
+        (this.reading ||
+        params.parseStringParamMap("isbn") ||
+        params.parseStringParamMap("issn")
+          ? undefined
+          : "de"),
       search,
       title: params.parseStringParamMap("title"),
       author: params.parseStringParamMap("author"),

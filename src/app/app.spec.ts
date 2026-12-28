@@ -148,7 +148,7 @@ it("shows the signed-in user and opens search with the entered query", () => {
   const input: HTMLInputElement = f.nativeElement.querySelector("input");
   input.value = "Dune";
   input.dispatchEvent(new Event("input", { bubbles: true }));
-  f.nativeElement.querySelector("button").click();
+  f.nativeElement.querySelector(".search-wrapper > button").click();
   expect(navigate).toHaveBeenCalledExactlyOnceWith([
     "/search",
     { search: "Dune" },

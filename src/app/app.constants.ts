@@ -6,6 +6,7 @@ export class APP_CONSTANTS {
   public static readonly ROUTES = {
     home: "home",
     bookDetails: "bookDetails",
+    nfc: "nfc",
     library: "library",
     read: "read",
     statistics: "statistics",

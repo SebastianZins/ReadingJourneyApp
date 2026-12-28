@@ -1,3 +1,5 @@
+import { Link } from "@primeicons/angular/link";
+import { nfcLink, NfcVisit } from "../../core/helper/nfcLink";
 import { Trash } from "@primeicons/angular/trash";
 import { Pencil } from "@primeicons/angular/pencil";
 import { Stop } from "@primeicons/angular/stop";
@@ -22,7 +24,7 @@ import { LibraryService } from "../../core/services/library/library.service";
 import { EReadingStatus } from "../../core/enums/readingStatus.enum";
 import { APP_CONSTANTS } from "../../app.constants";
 import { TextareaModule } from "primeng/textarea";
-import { ActivatedRoute } from "@angular/router";
+import { ActivatedRoute, Router } from "@angular/router";
 import { Book } from "@primeicons/angular/book";
 import { ButtonModule } from "primeng/button";
 import { RatingModule } from "primeng/rating";
@@ -32,6 +34,7 @@ import { map, EMPTY } from "rxjs";
 @Component({
   providers: [ReadingStore],
   imports: [
+    Link,
     Trash,
     Pencil,
     Stop,
@@ -101,7 +104,25 @@ export class BookDetails {
     }
   }
 
+  readonly copied = signal(false);
+  readonly manualLink = signal("");
+  async copyNfcLink(id: string) {
+    const link = nfcLink(id);
+    try {
+      await navigator.clipboard.writeText(link);
+      if (this.bookData()?.id !== id) return;
+      this.manualLink.set("");
+      this.copied.set(true);
+    } catch {
+      if (this.bookData()?.id !== id) return;
+      this.copied.set(false);
+      this.manualLink.set(link);
+    }
+  }
+
   constructor() {
+    const router = inject(Router);
+    let pendingNfc = false;
     this.reading.changed.subscribe(() => {
       const book = this.bookData();
       const cycle = book && this.reading.cycles().get(book.id);
@@ -117,10 +138,20 @@ export class BookDetails {
       this.pages = new Set();
       this.rows.set(new Array(this.reading.summary().count));
       this.loadRows();
+      if (book && pendingNfc) {
+        pendingNfc = false;
+        const active = this.reading.active();
+        if (active?.bookId === book.id) this.reading.open("stop", book, active);
+        else this.reading.begin(book);
+      }
     });
     inject(ActivatedRoute)
       .data.pipe(map(({ bookData }) => bookData as IBookDetails))
       .subscribe((data) => {
+        const visit = router.currentNavigation()?.extras.info;
+        pendingNfc = visit instanceof NfcVisit && visit.bookId === data.id;
+        this.copied.set(false);
+        this.manualLink.set("");
         this.bookData.set(data);
         this.reading.modal.set(null);
         this.reading.load(data.id);
@@ -171,6 +202,7 @@ export class BookDetails {
       },
       { label: "ISBN-13", value: book.isbn13 },
       { label: "ISBN-10", value: book.isbn10 },
+      { label: "ISSN", value: book.issn },
     ].filter(({ value }) => value != null && value !== "");
   });
 

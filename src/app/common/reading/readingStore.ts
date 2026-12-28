@@ -35,7 +35,14 @@ function localTime(ms: number) {
 }
 
 type Dialog =
-  "stop" | "switch" | "manual" | "edit" | "delete" | "finish" | "remove";
+  | "position"
+  | "stop"
+  | "switch"
+  | "manual"
+  | "edit"
+  | "delete"
+  | "finish"
+  | "remove";
 @Injectable()
 export class ReadingStore {
   readonly api = inject(ReadingSessionService);
@@ -153,7 +160,12 @@ export class ReadingStore {
     this.position = false;
     this.finished = false;
     this.session = session;
-    this.pages = mode === "edit" ? (session?.pagesRead ?? 0) : null;
+    this.pages =
+      mode === "position"
+        ? (book.readPages ?? 0)
+        : mode === "edit"
+          ? (session?.pagesRead ?? 0)
+          : null;
     this.start = localTime(session?.sessionStart ?? Date.now() - 1800000);
     this.end = localTime(session?.sessionEnd ?? Date.now());
     this.error.set("");
@@ -185,6 +197,14 @@ export class ReadingStore {
     ) {
       if (this.pages == null || !Number.isInteger(this.pages)) {
         this.error.set("Bitte eine ganze Seitenzahl eingeben.");
+        return;
+      }
+      if (
+        action === "position" &&
+        (this.pages < 0 ||
+          (book.totalPages > 0 && this.pages > book.totalPages))
+      ) {
+        this.error.set("Die Seite muss innerhalb des Buchs liegen.");
         return;
       }
       command.pages = this.delta!;

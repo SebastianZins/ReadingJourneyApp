@@ -189,7 +189,7 @@ it("renders newly loaded books as soon as the next page arrives", async () => {
   await fixture.whenStable();
   const input = element.querySelector<HTMLInputElement>(".search-bar input")!;
   const searchButton =
-    element.querySelector<HTMLButtonElement>(".search-bar button")!;
+    element.querySelector<HTMLButtonElement>(".search-bar > button")!;
   expect(searchButton.disabled).toBe(true);
 
   input.value = "Buch";

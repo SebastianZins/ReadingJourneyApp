@@ -1,3 +1,7 @@
+import {
+  BarcodeScanner,
+  PublicationCode,
+} from "../../common/barcodeScanner/barcodeScanner";
 import { UserService } from "../../core/services/user/user.service";
 import { Search } from "@primeicons/angular/search";
 import { Book } from "@primeicons/angular/book";
@@ -18,6 +22,7 @@ import { EReadingStatus } from "../../core/enums/readingStatus.enum";
 
 @Component({
   imports: [
+    BarcodeScanner,
     ButtonModule,
     InputText,
     FormsModule,
@@ -62,6 +67,9 @@ export class Home implements OnInit {
     );
   }
 
+  onScan(code: PublicationCode) {
+    this.router.navigate(["/" + this.routes.search, code]);
+  }
   onSearch(): void {
     this.router.navigate([
       "/" + this.routes.search,

@@ -1,5 +1,5 @@
 import { TestBed } from "@angular/core/testing";
-import { provideRouter } from "@angular/router";
+import { Router, provideRouter } from "@angular/router";
 import { Home } from "./home";
 import { beforeEach, expect, it, vi } from "vitest";
 import { of, throwError } from "rxjs";
@@ -111,4 +111,18 @@ it("keeps an empty library useful and supports retrying a failed load", () => {
   expect(root.querySelector(".session")).toBeNull();
   expect(root.querySelector(".empty a")?.getAttribute("href")).toBe("/library");
   expect(root.querySelector('[role="alert"]')).toBeNull();
+});
+
+it("opens the scanned ISBN without a stale search or language restriction", () => {
+  home.mockReturnValue(of({ session: null, sessionBook: null, books: [] }));
+  const { fixture, root } = render();
+  expect(root.querySelector("barcode-scanner + input")).not.toBeNull();
+  expect(
+    root.querySelector('barcode-scanner button svg[data-p-icon="barcode"]'),
+  ).not.toBeNull();
+  const nav = vi
+    .spyOn(TestBed.inject(Router), "navigate")
+    .mockResolvedValue(true);
+  fixture.componentInstance.onScan({ isbn: "9780441172719" });
+  expect(nav).toHaveBeenCalledWith(["/search", { isbn: "9780441172719" }]);
 });

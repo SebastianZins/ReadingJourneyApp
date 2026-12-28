@@ -62,7 +62,24 @@
 							[(ngModel)]="store.end"
 					/></label>
 				}
-				@if (mode !== "delete" && mode !== "finish") {
+				@if (mode === "position") {
+					<label
+						>Aktuelle Seite<input
+							name="pages"
+							type="number"
+							step="1"
+							min="0"
+							[max]="store.target.totalPages || null"
+							[(ngModel)]="store.pages"
+					/></label>
+					<p>
+						Die nächste Session beginnt auf dieser Seite. Deine Lesezeit und die
+						Statistik der gelesenen Seiten bleiben gleich.
+					</p>
+					@if (store.target.status == null) {
+						<p>Das Buch wird deiner Bibliothek hinzugefügt.</p>
+					}
+				} @else if (mode !== "delete" && mode !== "finish") {
 					@let stopping = mode === "stop" || mode === "switch";
 					@if (stopping) {
 						<div class="page-mode" role="group" aria-label="Seiteneingabe">

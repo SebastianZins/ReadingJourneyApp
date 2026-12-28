@@ -112,4 +112,14 @@
 			</button>
 		}
 	}
+	@if (details() && !running && status() !== states.Finished) {
+		<button
+			pButton
+			severity="secondary"
+			[disabled]="store.busy() || !store.ready()"
+			(click)="store.open('position', b)"
+		>
+			Seitenstand festlegen
+		</button>
+	}
 </div>

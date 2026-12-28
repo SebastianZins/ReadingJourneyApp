@@ -63,7 +63,12 @@ export class SearchComponent implements OnInit {
     const params = new RouteHelper(this._activatedRoute.snapshot.paramMap);
     const search = params.parseStringParamMap("search");
     const queryData: IBookSearchQuery = {
-      language: params.parseStringParamMap("language") ?? "de",
+      language:
+        params.parseStringParamMap("language") ??
+        (params.parseStringParamMap("isbn") ||
+        params.parseStringParamMap("issn")
+          ? undefined
+          : "de"),
       search,
       title: params.parseStringParamMap("title"),
       author: params.parseStringParamMap("author"),

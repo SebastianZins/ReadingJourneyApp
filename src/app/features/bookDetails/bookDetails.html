@@ -63,7 +63,35 @@
 					@if (book.isHidden) {
 						<button pButton (click)="show()">Wieder einblenden</button>
 					}
+					<button
+						pButton
+						type="button"
+						class="nfc-link"
+						severity="secondary"
+						[text]="true"
+						pTooltip="NFC-Link kopieren"
+						aria-label="NFC-Link kopieren"
+						(click)="copyNfcLink(book.id)"
+					>
+						<svg data-p-icon="link" aria-hidden="true"></svg>
+					</button>
 				</div>
+				<span role="status" class="copy-feedback">
+					@if (copied()) {
+						NFC-Link kopiert
+					}
+					@if (manualLink()) {
+						<label
+							>NFC-Link manuell kopieren
+							<input
+								readonly
+								[value]="manualLink()"
+								#url
+								(focus)="url.select()"
+							/>
+						</label>
+					}
+				</span>
 			</div>
 		</header>
 

@@ -56,9 +56,20 @@ beforeEach(() => {
       provideRouter(routes),
       {
         provide: ReadingSessionService,
-        useValue: { change, summary, getSessions,home:()=>of({session:null,sessionBook:null,books:[]}) },
+        useValue: {
+          change,
+          summary,
+          getSessions,
+          home: () => of({ session: null, sessionBook: null, books: [] }),
+        },
       },
-      { provide: AuthService, useValue: { isAuthenticated: () => true } },
+      {
+        provide: AuthService,
+        useValue: {
+          isAuthenticated: () => true,
+          status: () => "unauthenticated",
+        },
+      },
       { provide: BookSearchService, useValue: { getBookDetails } },
       {
         provide: LibraryService,
@@ -272,4 +283,112 @@ it("loads newest sessions in virtual pages and confirms removal even without a r
   details.removeFromLibrary();
   expect(details.reading.modal()).toBe("remove");
   expect(removeFromLibrary).not.toHaveBeenCalled();
+});
+
+it("saves a page position without logging a reading session", async () => {
+  getBookDetails.mockReturnValue(of({ ...book, status: 0 }));
+  const harness = await RouterTestingHarness.create();
+  const details = await harness.navigateByUrl(
+    "/bookDetails;id=G%3A%3Adune",
+    BookDetails,
+  );
+  const button = Array.from(
+    harness.routeNativeElement!.querySelectorAll("button"),
+  ).find((b) => b.textContent.includes("Seitenstand festlegen"));
+  button!.click();
+  const store = details.reading;
+  expect(store.modal()).toBe("position");
+  store.pages = 500;
+  await store.submit();
+  expect(change).not.toHaveBeenCalled();
+  store.pages = 200;
+  await store.submit();
+  expect(change).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({
+      bookId: book.id,
+      action: "position",
+      pages: 200,
+    }),
+  );
+});
+
+it("copies a portable NFC URL and starts once after resolving the book", async () => {
+  getBookDetails.mockReturnValue(of({ ...book, status: 1 }));
+  const harness = await RouterTestingHarness.create();
+  const page = await harness.navigateByUrl("/nfc/G%3A%3Adune", BookDetails);
+  expect(TestBed.inject(Router).url).toMatch(/^\/bookDetails;id=/);
+  expect(change).toHaveBeenCalledExactlyOnceWith({
+    action: "start",
+    bookId: book.id,
+    newCycle: false,
+  });
+  page.reading.load(book.id);
+  expect(change).toHaveBeenCalledTimes(1);
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  const previous = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+  Object.defineProperty(navigator, "clipboard", {
+    configurable: true,
+    value: { writeText },
+  });
+  try {
+    harness
+      .routeNativeElement!.querySelector<HTMLButtonElement>(".nfc-link")!
+      .click();
+    expect(writeText).toHaveBeenCalledWith(
+      new URL("nfc/G%3A%3Adune", document.baseURI).href,
+    );
+    writeText.mockRejectedValueOnce(new Error());
+    await page.copyNfcLink(book.id);
+    expect(page.manualLink()).toBe(writeText.mock.calls[0][0]);
+  } finally {
+    if (previous) Object.defineProperty(navigator, "clipboard", previous);
+    else Reflect.deleteProperty(navigator, "clipboard");
+  }
+});
+
+it.each([
+  [book.id, "stop"],
+  ["G::other", "switch"],
+])("opens the appropriate NFC dialog for %s", async (bookId, mode) => {
+  const active = {
+    id: "a",
+    bookId,
+    sessionStartPage: 2,
+    sessionStart: Date.now(),
+  };
+  summary.mockReturnValue(of({ active, cycles: [], count: 0 }));
+  getBookDetails.mockReturnValue(of({ ...book }));
+  const harness = await RouterTestingHarness.create();
+  const page = await harness.navigateByUrl("/nfc/G::dune", BookDetails);
+  expect(page.reading.modal()).toBe(mode);
+  expect(page.reading.session).toEqual(active);
+  expect(change).not.toHaveBeenCalled();
+});
+it("keeps the NFC book through sign in without fetching private data", async () => {
+  vi.spyOn(TestBed.inject(AuthService), "isAuthenticated").mockReturnValue(
+    false,
+  );
+  const harness = await RouterTestingHarness.create("/nfc/G::dune");
+  expect(
+    TestBed.inject(Router).parseUrl(TestBed.inject(Router).url).queryParams,
+  ).toEqual({ nfcBook: book.id });
+  expect(harness.routeNativeElement).toBeTruthy();
+  expect(getBookDetails).not.toHaveBeenCalled();
+});
+
+it("ignores an invalid NFC id before resolving or starting", async () => {
+  await RouterTestingHarness.create("/nfc/invalid");
+  expect(TestBed.inject(Router).url).toBe("/home");
+  expect(getBookDetails).not.toHaveBeenCalled();
+  expect(change).not.toHaveBeenCalled();
+});
+it("does not toggle the session on a normal details visit", async () => {
+  getBookDetails.mockReturnValue(of({ ...book }));
+  const harness = await RouterTestingHarness.create();
+  const page = await harness.navigateByUrl(
+    "/bookDetails;id=G::dune",
+    BookDetails,
+  );
+  expect(page.reading.modal()).toBeNull();
+  expect(change).not.toHaveBeenCalled();
 });

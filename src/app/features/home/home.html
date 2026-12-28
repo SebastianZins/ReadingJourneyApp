@@ -6,6 +6,8 @@
 			}}!
 		</h1>
 		<div class="search-wrapper" role="search">
+			<barcode-scanner (scanned)="onScan($event)" />
+
 			<input
 				pInputText
 				aria-label="Bücher suchen"

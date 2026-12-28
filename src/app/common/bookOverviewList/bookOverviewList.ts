@@ -1,3 +1,7 @@
+import {
+  BarcodeScanner,
+  PublicationCode,
+} from "../barcodeScanner/barcodeScanner";
 import { BookSort } from "../../core/models/books/bookSort";
 import { BookViewSelector } from "../bookViewSelector/bookViewSelector";
 import { UserSettingsService } from "../../core/services/user/userSettings.service";
@@ -33,6 +37,7 @@ import { Router } from "@angular/router";
 
 @Component({
   imports: [
+    BarcodeScanner,
     ButtonModule,
     InputTextModule,
     SearchIcon,
@@ -86,6 +91,11 @@ export class BookOverviewListComponent {
   @Output() public searchBooks = new EventEmitter<IBookSearchQuery>();
   @Output() public loadMore = new EventEmitter<void>();
 
+  onScan(code: PublicationCode) {
+    this.searchQueryData = { ...code };
+    this.showAllFilterOptions.set(true);
+    this.onSearch();
+  }
   public onSearch(): void {
     this.searchBooks.emit(this.searchQueryData);
   }

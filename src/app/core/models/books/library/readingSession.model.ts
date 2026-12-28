@@ -41,7 +41,8 @@ export interface ReadingSummary {
   count: number;
 }
 export interface ReadingAction {
-  action: "start" | "stop" | "edit" | "manual" | "delete" | "status";
+  action:
+    "position" | "start" | "stop" | "edit" | "manual" | "delete" | "status";
   bookId: string;
   sessionId?: string;
   version?: number;

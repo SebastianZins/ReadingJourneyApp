@@ -21,7 +21,10 @@
   flex-wrap: wrap;
 }
 
-.search-bar p-iconfield {
+.scan-field {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   flex: 1 1 14rem;
   min-width: 0;
 }
@@ -69,7 +72,7 @@ p-select {
     display: grid;
     grid-template-columns: 1fr 1.3fr;
 
-    p-iconfield {
+    .scan-field {
       grid-column: 1 / -1;
     }
     button {
@@ -137,4 +140,9 @@ p-select {
       }
     }
   }
+}
+
+.scan-field p-iconfield {
+  flex: 1;
+  min-width: 0;
 }

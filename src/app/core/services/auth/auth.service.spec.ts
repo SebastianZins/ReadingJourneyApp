@@ -350,3 +350,29 @@ it.each([
     expect(TestBed.inject(BusyIconService).isBusy()).toBe(false);
   },
 );
+
+it("resumes only a local NFC book after MFA", async () => {
+  vi.spyOn(router, "url", "get").mockReturnValue("/login?nfcBook=G%3A%3Adune");
+  const login = auth.login(credentials);
+  http.expectOne(APP_CONSTANTS.API.login).flush({ status: "mfaRequired" });
+  await login;
+  expect(router.navigateByUrl).not.toHaveBeenCalled();
+  const verify = auth.verifyMfa("123456");
+  http.expectOne(APP_CONSTANTS.API.verify).flush(success);
+  await verify;
+  expect(vi.mocked(router.navigateByUrl).mock.calls[0][0].toString()).toBe(
+    "/nfc/G::dune",
+  );
+});
+
+it("ignores arbitrary redirect targets on login", async () => {
+  vi.spyOn(router, "url", "get").mockReturnValue(
+    "/login?nfcBook=https://example.com",
+  );
+  const login = auth.login(credentials);
+  http.expectOne(APP_CONSTANTS.API.login).flush(success);
+  await login;
+  expect(router.navigateByUrl).toHaveBeenCalledWith("/home", {
+    replaceUrl: true,
+  });
+});

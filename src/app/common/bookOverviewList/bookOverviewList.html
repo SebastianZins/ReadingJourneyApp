@@ -1,19 +1,23 @@
 <div class="search-wrapper card">
 	<div class="search-bar">
-		<p-iconfield>
-			<input
-				pInputText
-				aria-label="Bücher suchen"
-				placeholder="Bücher suchen"
-				[(ngModel)]="searchQueryData.search"
-				(keydown.enter)="onSearch()"
-			/>
-			@if (searchQueryData.search) {
-				<p-inputicon (click)="searchQueryData.search = ''">
-					<svg data-p-icon="times"></svg>
-				</p-inputicon>
-			}
-		</p-iconfield>
+		<div class="scan-field">
+			<barcode-scanner (scanned)="onScan($event)" />
+
+			<p-iconfield>
+				<input
+					pInputText
+					aria-label="Bücher suchen"
+					placeholder="Bücher suchen"
+					[(ngModel)]="searchQueryData.search"
+					(keydown.enter)="onSearch()"
+				/>
+				@if (searchQueryData.search) {
+					<p-inputicon (click)="searchQueryData.search = ''">
+						<svg data-p-icon="times"></svg>
+					</p-inputicon>
+				}
+			</p-iconfield>
+		</div>
 		<button
 			[disabled]="
 				bookSearchQueryIsEmpty(searchQueryData) &&
@@ -125,6 +129,15 @@
 					pInputText
 					id="isbn"
 					[(ngModel)]="searchQueryData.isbn"
+					(keydown.enter)="onSearch()"
+				/>
+			</div>
+			<div class="label-and-input">
+				<label for="issn">ISSN</label
+				><input
+					id="issn"
+					pInputText
+					[(ngModel)]="searchQueryData.issn"
 					(keydown.enter)="onSearch()"
 				/>
 			</div>

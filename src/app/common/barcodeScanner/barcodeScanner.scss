@@ -1,0 +1,29 @@
+:host {
+  display: inline-flex;
+  align-self: stretch;
+}
+p-dialog button {
+  min-height: 44px;
+}
+.scan-button {
+  width: 44px;
+  padding: 0;
+  @media (pointer: coarse) {
+    min-height: 44px;
+  }
+}
+svg {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+video {
+  display: block;
+  width: 100%;
+  max-height: 45dvh;
+  background: var(--background);
+  border-radius: 0.7rem;
+}
+p {
+  line-height: 1.4;
+  margin: 1rem 0;
+}

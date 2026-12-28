@@ -1,3 +1,4 @@
+import { validNfcId } from "../../helper/nfcLink";
 import {
   Injectable,
   DestroyRef,
@@ -122,7 +123,13 @@ export class AuthService {
     this.apply(result);
     if (this.isAuthenticated()) {
       this.channel?.postMessage("session-changed");
-      await this._router.navigateByUrl("/" + APP_CONSTANTS.ROUTES.home, {
+      const id = this._router
+        .parseUrl(this._router.url)
+        .queryParamMap.get("nfcBook");
+      const destination = validNfcId(id)
+        ? this._router.createUrlTree(["/", APP_CONSTANTS.ROUTES.nfc, id])
+        : "/" + APP_CONSTANTS.ROUTES.home;
+      await this._router.navigateByUrl(destination, {
         replaceUrl: true,
       });
     }

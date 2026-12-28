@@ -6,6 +6,7 @@ export interface IGenericBookDetails {
   publisher?: string;
   publishedDate?: string;
   description?: string;
+  issn?: string;
   isbn10?: string;
   isbn13?: string;
   smallThumbnail?: string;

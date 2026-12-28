@@ -15,6 +15,7 @@ export class ReadingDialogs {
   readonly remove = output<void>();
   readonly hide = output<void>();
   readonly titles = {
+    position: "Seitenstand festlegen",
     stop: "Session beenden",
     switch: "Buch wechseln?",
     manual: "Session nachtragen",

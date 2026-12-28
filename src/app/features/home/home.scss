@@ -1,5 +1,54 @@
 :host {
   container-type: inline-size;
+  position: relative;
+  isolation: isolate;
+  margin: -1rem;
+  padding: 1rem;
+  background: linear-gradient(
+    to bottom,
+    transparent 35%,
+    rgb(91 158 235 / 16%)
+  );
+}
+:host::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: url("../../../assets/home/Lesestapel-Hell.svg") no-repeat right
+    bottom / min(30vw, 380px) auto;
+  opacity: 0.56;
+}
+:host-context(.app-dark) {
+  background: linear-gradient(
+    to bottom,
+    transparent 35%,
+    color-mix(in srgb, var(--primary) 8%, transparent)
+  );
+}
+:host-context(.app-dark)::before {
+  background-image: url("../../../assets/home/Lesestapel.svg");
+}
+@media (orientation: portrait), (width < 36rem) {
+  :host {
+    margin-bottom: -6rem;
+    padding-bottom: 6rem;
+  }
+}
+@media (orientation: portrait) {
+  :host::before {
+    background-image: url("../../../assets/home/Lesesonne-Hell.svg");
+    background-size: 100% auto;
+    background-position: center bottom 4.85rem;
+    opacity: 0.42;
+  }
+  :host-context(.app-dark)::before {
+    background-image: url("../../../assets/home/Lesesonne.svg");
+  }
+  .dashboard {
+    padding-bottom: 34vw;
+  }
 }
 .dashboard {
   width: min(100%, 72rem);
@@ -32,7 +81,7 @@ p {
   color: inherit;
 }
 h1 {
-  font-size: clamp(1.75rem, 4cqi, 2.4rem);
+  font-size: clamp(2rem, 4cqi, 3rem);
   font-weight: 550;
   overflow-wrap: anywhere;
 }
@@ -74,6 +123,7 @@ a:focus-visible {
 .session {
   padding: clamp(1rem, 3cqi, 2rem);
   gap: 1.5rem;
+  border-color: color-mix(in srgb, var(--primary) 36%, var(--border));
   background:
     linear-gradient(110deg, var(--primary-soft), transparent 80%),
     var(--surface);
@@ -292,4 +342,11 @@ reading-dialogs:empty {
   .books {
     gap: 0.7rem;
   }
+}
+
+h1,
+.section-title h2,
+.session a.title {
+  font-family: Georgia, serif;
+  font-weight: 400;
 }
