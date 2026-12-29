@@ -1,0 +1,197 @@
+<div class="dashboard">
+	<header>
+		<h1>Statistik</h1>
+		<div class="switch" role="group" aria-label="Zeitraum">
+			@for (name of periods; track name; let i = $index) {
+				<button [attr.aria-pressed]="tab() === i" (click)="select(i)">
+					{{ name }}
+				</button>
+			}
+		</div>
+	</header>
+	@if (tab()) {
+		<div class="pager">
+			<button
+				aria-label="Zurück"
+				[disabled]="
+					date().getFullYear() === 1970 &&
+					(tab() === 1 || date().getMonth() === 0)
+				"
+				(click)="shift(-1)"
+			>
+				‹
+			</button>
+			<strong aria-live="polite">{{ title() }}</strong>
+			<button aria-label="Weiter" [disabled]="current()" (click)="shift(1)">
+				›
+			</button>
+		</div>
+	}
+	@if (data(); as stats) {
+		@let p = stats.current;
+		@let t = p.total;
+		<div class="tiles">
+			<article>
+				<span>Gelesene Bücher</span><strong>{{ number(t.books) }}</strong>
+				<span>{{ p.finished }} abgeschlossen · {{ p.titles }} Titel</span>
+				@if (stats.previous) {
+					<b>{{ delta("books") }}</b>
+				}
+			</article>
+			<button
+				class="pages"
+				(click)="exact.set(!exact())"
+				[attr.aria-label]="number(t.pages) + ' Seiten, genaue Zahl umschalten'"
+			>
+				<span>Gelesene Seiten <i>ⓘ</i></span>
+				<strong>{{ exact() ? number(t.pages) : compact(t.pages) }}</strong>
+				<span class="detail">{{ number(t.pages) }} Seiten</span>
+				@if (p.untracked) {
+					<span>davon {{ compact(p.untracked) }} ohne Zeit</span>
+				}
+				@if (stats.previous) {
+					<b>{{ delta("pages") }}</b>
+				}
+			</button>
+			<button
+				(click)="cycle(t.milliseconds)"
+				aria-label="Einheit der Lesezeit wechseln"
+				[attr.aria-description]="duration(t.milliseconds, unit() ?? undefined)"
+			>
+				<span>Getrackte Zeit <i>⇄</i></span
+				><strong>{{ duration(t.milliseconds, unit() ?? undefined) }}</strong>
+				@if (stats.previous) {
+					<b>{{ delta("milliseconds") }}</b>
+				}
+			</button>
+			<button (click)="rate.set((rate() + 1) % rates.length)">
+				@let value = speed(p);
+				<span>Lesetempo <i>⇄</i></span
+				><strong>{{ value == null ? "–" : number(value) }}</strong>
+				<span>Seiten pro {{ rates[rate()] }}</span>
+				@if (stats.previous) {
+					<b>{{ delta("speed") }}</b>
+				}
+			</button>
+		</div>
+		@if (stats.previous) {
+			<p>
+				Veränderung zum {{ previousLabel()
+				}}{{ current() ? " bis zum gleichen Kalendertag" : "" }}. Ohne
+				Vergleichswert erscheint „–“.
+			</p>
+		}
+		@if (p.unknownLengths) {
+			<p>
+				Bei {{ p.unknownLengths }}
+				{{ p.unknownLengths === 1 ? "Titel" : "Titeln" }} fehlt die Seitenzahl.
+				Offene Buchanteile bleiben unberücksichtigt.
+			</p>
+		}
+		<section>
+			<header>
+				<h2>Leseentwicklung</h2>
+				<div class="switch" role="group" aria-label="Messwert">
+					@for (key of metrics; track key) {
+						<button
+							(click)="metric.set(key)"
+							[attr.aria-pressed]="metric() === key"
+						>
+							{{ names[key] }}
+						</button>
+					}
+				</div>
+			</header>
+			@if (p.untracked) {
+				<p>
+					Nur erfasste Sessions. Die {{ number(p.untracked) }} Seiten ohne Datum
+					sind im Gesamtwert enthalten.
+				</p>
+			}
+			@if (
+				t.milliseconds || t.pages > p.untracked || (compare() && stats.previous)
+			) {
+				<div
+					class="plot"
+					echarts
+					[initOpts]="renderer"
+					[options]="options()"
+					role="img"
+					[attr.aria-label]="names[metric()] + ' im Zeitraum ' + title()"
+				></div>
+			} @else {
+				<p class="empty">Keine gewerteten Sessions in diesem Zeitraum.</p>
+			}
+			<footer>
+				@if (metric() !== "speed") {
+					<label
+						><input
+							type="checkbox"
+							[checked]="cumulative()"
+							(change)="cumulative.set(!cumulative())"
+						/>
+						Kumuliert</label
+					>
+				}
+				@if (stats.previous) {
+					<label
+						><input
+							type="checkbox"
+							[checked]="compare()"
+							(change)="compare.set(!compare())"
+						/>
+						{{ previousLabel() }} vergleichen</label
+					>
+				}
+			</footer>
+		</section>
+		<section>
+			<header>
+				<h2>Persönliche Rekorde</h2>
+				<div class="switch" role="group" aria-label="Rekordtyp">
+					<button (click)="daily.set(false)" [attr.aria-pressed]="!daily()">
+						Session
+					</button>
+					<button (click)="daily.set(true)" [attr.aria-pressed]="daily()">
+						Tag
+					</button>
+				</div>
+			</header>
+			<div class="records">
+				@for (key of records; track key) {
+					@let record = (daily() ? p.days : p.sessions)[key];
+					<div>
+						<span>{{ recordNames[key] }}</span>
+						@if (record) {
+							<strong>{{
+								key === "pages"
+									? number(record.pages) + " Seiten"
+									: key === "speed"
+										? number(record.speed!) + " S./h"
+										: duration(record.milliseconds)
+							}}</strong>
+							<span
+								>{{ record.date | date: "dd.MM.yyyy" }}
+								{{ record.title ? " · " + record.title : "" }}</span
+							>
+						} @else {
+							<strong>–</strong>
+						}
+					</div>
+				}
+			</div>
+			<p>
+				Temporekorde ab 10 Minuten und 5 Seiten. Sessions zählen für Rekorde am
+				Starttag. Über Mitternacht verteilen sich die Seiten für Tageswerte
+				anteilig nach Dauer.
+			</p>
+		</section>
+	} @else if (result() === "error") {
+		<section role="alert">
+			Statistik konnte nicht geladen werden.
+			<button (click)="retry.set(retry() + 1)">Erneut versuchen</button>
+		</section>
+	} @else {
+		<p role="status">Statistik wird geladen …</p>
+	}
+</div>

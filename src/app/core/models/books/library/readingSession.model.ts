@@ -43,7 +43,14 @@ export interface ReadingSummary {
 }
 export interface ReadingAction {
   action:
-    "position" | "start" | "stop" | "edit" | "manual" | "delete" | "status";
+    | "initial"
+    | "position"
+    | "start"
+    | "stop"
+    | "edit"
+    | "manual"
+    | "delete"
+    | "status";
   bookId: string;
   sessionId?: string;
   version?: number;

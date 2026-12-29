@@ -312,6 +312,25 @@ it("saves a page position without logging a reading session", async () => {
   );
 });
 
+it("separates imported pages from later corrections", async () => {
+  getBookDetails.mockReturnValue(of({ ...book, status: 0 }));
+  const harness = await RouterTestingHarness.create();
+  const details = await harness.navigateByUrl(
+    "/bookDetails;id=G%3A%3Adune",
+    BookDetails,
+  );
+  const store = details.reading;
+  store.open("position", book);
+  store.pages = 100;
+  store.initial = true;
+  await store.submit();
+  expect(change).toHaveBeenCalledWith(
+    expect.objectContaining({ action: "initial", pages: 100 }),
+  );
+  store.open("position", book);
+  expect(store.initial).toBe(false);
+});
+
 it("copies a portable NFC URL and starts once after resolving the book", async () => {
   getBookDetails.mockReturnValue(of({ ...book, status: 1 }));
   const harness = await RouterTestingHarness.create();

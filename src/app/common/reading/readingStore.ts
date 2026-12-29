@@ -66,6 +66,7 @@ export class ReadingStore {
   pages: number | null = null;
   newCycle = false;
   position = false;
+  initial = false;
   finished = false;
   excludeFromStatistics = false;
 
@@ -158,6 +159,7 @@ export class ReadingStore {
 
   open(mode: Dialog, book: IBookDetails, session?: IReadingSession) {
     this.target = book;
+    this.initial = false;
     this.position = false;
     this.finished = false;
     this.session = session;
@@ -186,7 +188,7 @@ export class ReadingStore {
     if (mode === "finish") return this.status(book, Status.Finished);
     const action = mode === "switch" ? (discard ? "delete" : "stop") : mode;
     const command: ReadingAction = {
-      action,
+      action: action === "position" && this.initial ? "initial" : action,
       bookId: row?.bookId ?? book.id,
       sessionId: row?.id,
       version: row?.updatedAt,

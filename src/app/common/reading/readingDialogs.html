@@ -72,9 +72,14 @@
 							[max]="store.target.totalPages || null"
 							[(ngModel)]="store.pages"
 					/></label>
-					<p>
-						Die nächste Session beginnt auf dieser Seite. Deine Lesezeit und die
-						Statistik der gelesenen Seiten bleiben gleich.
+					@if (!store.cycles().has(store.target.id) && !store.summary().count) {
+						<label class="statistics-option">
+							<input type="checkbox" name="initial" [(ngModel)]="store.initial" />
+							Als bereits gelesene Seiten in „Gesamt“ zählen
+						</label>
+					}
+					<p>Die nächste Session beginnt auf dieser Seite.
+						{{ store.initial ? "Der Anfangsbestand zählt ohne Lesezeit und Datum." : "Deine Lesezeit und die Statistik der gelesenen Seiten bleiben gleich." }}
 					</p>
 					@if (store.target.status == null) {
 						<p>Das Buch wird deiner Bibliothek hinzugefügt.</p>

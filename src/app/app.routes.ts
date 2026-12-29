@@ -4,7 +4,6 @@ import { inject } from "@angular/core";
 import { RedirectCommand, Router } from "@angular/router";
 import { bookDetailsResolver } from "./core/resolvers/bookDetailsResolver";
 import { bookDetailsGuard } from "./core/guards/bookDetails.guard";
-import { Placeholder } from "./features/placeholder/placeholder";
 import { Settings } from "./features/settings/settings";
 import { guestGuard } from "./core/guards/guest.guard";
 import { authGuard } from "./core/guards/auth.guard";
@@ -70,12 +69,9 @@ export const routes: Routes = [
   },
   {
     path: APP_CONSTANTS.ROUTES.statistics,
-    data: {
-      title: "Statistik",
-      description: "Hier siehst du bald deinen Lesefortschritt.",
-    },
     canActivate: [authGuard],
-    component: Placeholder,
+    loadComponent: () =>
+      import("./features/statistics/statistics").then((m) => m.Statistics),
   },
   {
     path: APP_CONSTANTS.ROUTES.search,
