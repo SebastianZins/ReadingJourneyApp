@@ -4,11 +4,6 @@
   isolation: isolate;
   margin: -1rem;
   padding: 1rem;
-  background: linear-gradient(
-    to bottom,
-    transparent 35%,
-    rgb(91 158 235 / 16%)
-  );
 }
 :host::before {
   content: "";
@@ -19,13 +14,6 @@
   background: url("../../../assets/home/Lesestapel-Hell.svg") no-repeat right
     bottom / min(30vw, 380px) auto;
   opacity: 0.56;
-}
-:host-context(.app-dark) {
-  background: linear-gradient(
-    to bottom,
-    transparent 35%,
-    color-mix(in srgb, var(--primary) 8%, transparent)
-  );
 }
 :host-context(.app-dark)::before {
   background-image: url("../../../assets/home/Lesestapel.svg");

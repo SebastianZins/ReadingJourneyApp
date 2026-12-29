@@ -159,9 +159,13 @@ export class AuthService {
     });
   }
 
-  async logout() {
+  endAfterSecurityChange() {
     this.reset();
     this.channel?.postMessage("logout");
+  }
+
+  async logout() {
+    this.endAfterSecurityChange();
     try {
       await this.exclusive(() => this.post<void>(APP_CONSTANTS.API.logout));
     } catch {

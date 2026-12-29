@@ -41,6 +41,38 @@
 			@if (bookData?.subtitle) {
 				<h3>{{ bookData?.subtitle }}</h3>
 			}
+			@if (
+				!list &&
+				!reading &&
+				bookData &&
+				(bookData.totalPages > 0 || bookData.status != null)
+			) {
+				<div class="book-info">
+					@if (
+						bookData.status != null &&
+						bookData.readPages != null &&
+						bookData.totalPages > 0
+					) {
+						<progress
+							[value]="bookData.readPages"
+							[max]="bookData.totalPages"
+							aria-label="Lesefortschritt"
+						></progress>
+					}
+					@if (bookData.status != null) {
+						{{ statuses[bookData.status] }}
+					}
+					@if (bookData.totalPages > 0) {
+						@if (bookData.status != null) {
+							·
+						}
+						@if (bookData.status != null && bookData.readPages != null) {
+							{{ bookData.readPages }} /
+						}
+						{{ bookData.totalPages }} Seiten
+					}
+				</div>
+			}
 			@if (list && !reading && bookData) {
 				<div class="metadata">
 					@if (bookData.publishedDate) {

@@ -30,6 +30,8 @@ export class APP_CONSTANTS {
     login: this.API_BASE + "auth/login",
     register: this.API_BASE + "auth/register",
     verify: this.API_BASE + "auth/mfa/verify",
+    prepareMfa: this.API_BASE + "auth/mfa/prepare",
+    configureMfa: this.API_BASE + "auth/mfa/configure",
     cancel: this.API_BASE + "auth/mfa/cancel",
     logout: this.API_BASE + "auth/logout",
     refresh: this.API_BASE + "auth/refresh",

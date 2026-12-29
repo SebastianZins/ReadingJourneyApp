@@ -104,9 +104,10 @@ export function insights(
     );
   if (p.profile.rereads)
     result.push(
-      "Du hast " +
-        number(p.profile.rereads) +
-        " weitere Lesedurchgänge bereits gelesener oder begonnener Titel im Zeitraum.",
+      p.profile.rereads === 1
+        ? "Ein Lesedurchgang entfällt auf einen Titel, den du schon einmal begonnen hast."
+        : number(p.profile.rereads) +
+            " Lesedurchgänge entfallen auf Titel, die du schon einmal begonnen hast.",
     );
   return result;
 }

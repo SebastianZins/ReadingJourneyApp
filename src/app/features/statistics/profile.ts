@@ -81,6 +81,14 @@ export class ProfileComponent {
           ?.children.some((c) => c.name !== "Ohne Untergenre"),
     }));
   });
+  openSlice(index: number) {
+    if (index === 7) {
+      this.expanded.set(true);
+      return;
+    }
+    const row = this.rows()[index];
+    if (row?.drill) this.choose(0, row.name);
+  }
   readonly visible = computed(() =>
     this.expanded() ? this.rows() : this.rows().slice(0, 7),
   );

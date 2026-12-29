@@ -65,7 +65,9 @@ export class GoalsComponent {
       const target = daily ? total : goal;
       const forecast =
         this.ongoing() && elapsed < total && value > 0
-          ? (value * total) / elapsed
+          ? key === "books"
+            ? (value * total) / elapsed
+            : Math.round((value * total) / elapsed)
           : null;
       return {
         key,

@@ -171,6 +171,7 @@ p {
   margin: 0;
 }
 .plot {
+  overflow: hidden;
   height: clamp(15rem, 34vh, 23rem);
   width: 100%;
   margin-block: 0.5rem;

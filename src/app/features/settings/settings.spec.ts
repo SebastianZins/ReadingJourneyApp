@@ -9,6 +9,9 @@ import { APP_CONSTANTS } from "../../app.constants";
 import { ETheme } from "../../core/enums/theme.enum";
 import { EBookView } from "../../core/enums/bookView.enum";
 import { UserSettingsService } from "../../core/services/user/userSettings.service";
+import { AuthService } from "../../core/services/auth/auth.service";
+import { AccountSecurity } from "./accountSecurity";
+import { UserService } from "../../core/services/user/user.service";
 import { Settings } from "./settings";
 
 let settings: UserSettingsService;
@@ -17,7 +20,14 @@ const endpoint = { method: "PATCH", url: APP_CONSTANTS.API.userSettings };
 
 beforeEach(() => {
   TestBed.configureTestingModule({
-    providers: [provideHttpClient(), provideHttpClientTesting()],
+    providers: [
+      provideHttpClient(),
+      provideHttpClientTesting(),
+      {
+        provide: AuthService,
+        useValue: { logout: vi.fn(), endAfterSecurityChange: vi.fn() },
+      },
+    ],
   });
   vi.stubGlobal("localStorage", { setItem: vi.fn() });
   settings = TestBed.inject(UserSettingsService);
@@ -29,6 +39,49 @@ afterEach(() => {
   http.verify();
   document.documentElement.classList.remove("app-dark");
   vi.unstubAllGlobals();
+});
+
+it("renders an enrollment locally, discards it on cancel and exposes logout", async () => {
+  const fixture = TestBed.createComponent(AccountSecurity);
+  const page = fixture.componentInstance;
+  const pending = page.begin();
+  http
+    .expectOne(APP_CONSTANTS.API.prepareMfa)
+    .flush({ ticket: "fixture", secret: "A".repeat(32) });
+  await pending;
+  fixture.detectChanges();
+  expect(page.qr()?.size).toBeGreaterThan(20);
+  expect(fixture.nativeElement.querySelector("svg.qr")).toBeTruthy();
+  page.cancel();
+  expect(page.enrollment()).toBeNull();
+  expect(page.qr()).toBeNull();
+  fixture.nativeElement.querySelector(".logout button").click();
+  expect(page.auth.logout).toHaveBeenCalledOnce();
+});
+
+it("requires a fresh code and clears the local session after disabling MFA", async () => {
+  TestBed.inject(UserService).set({
+    id: "a",
+    mail: "demo@example.org",
+    name: "Test",
+    mfaActive: true,
+  });
+  const page = TestBed.createComponent(AccountSecurity).componentInstance;
+  await page.begin();
+  http.expectNone(APP_CONSTANTS.API.prepareMfa);
+  page.password = "fixture";
+  page.code = "123";
+  await page.confirm();
+  http.expectNone(APP_CONSTANTS.API.configureMfa);
+  page.code = "012345";
+  const pending = page.confirm();
+  const request = http.expectOne(APP_CONSTANTS.API.configureMfa);
+  expect(request.request.body.enable).toBe(false);
+  request.flush(null);
+  await pending;
+  expect(page.auth.endAfterSecurityChange).toHaveBeenCalledOnce();
+  expect(page.code).toBe("");
+  expect(page.password).toBe("");
 });
 
 it("persists view and theme separately and disables controls while saving", () => {

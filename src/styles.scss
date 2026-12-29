@@ -17,11 +17,17 @@ textarea {
 
 body {
   margin: 0;
-  background: var(--background);
+  --page-tint: rgb(91 158 235 / 16%);
+  background:
+    linear-gradient(to bottom, transparent 35%, var(--page-tint)) fixed,
+    var(--background);
   color: var(--ink);
   font:
     1rem/1 "Roboto Variable",
     sans-serif;
+}
+.app-dark body {
+  --page-tint: color-mix(in srgb, var(--primary) 8%, transparent);
 }
 
 app-root {

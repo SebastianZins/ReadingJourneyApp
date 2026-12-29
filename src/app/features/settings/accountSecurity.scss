@@ -1,0 +1,112 @@
+:host {
+  display: block;
+  border-top: 1px solid var(--border);
+  padding-top: 1.4rem;
+  margin-top: 1.4rem;
+  line-height: 1.45;
+}
+header,
+.actions,
+button {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+header {
+  justify-content: space-between;
+}
+h2 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin: 0;
+}
+strong {
+  font-size: 0.8rem;
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+  padding: 0.3rem 0.6rem;
+  border-radius: 1rem;
+}
+p {
+  font-size: 0.9rem;
+  margin: 0.75rem 0;
+  color: var(--muted);
+}
+button {
+  cursor: pointer;
+  border: none;
+  background: var(--secondary);
+  color: var(--ink);
+  border-radius: 0.7rem;
+  min-height: 44px;
+  font: inherit;
+  font-weight: 550;
+  padding: 0.6rem 1rem;
+  justify-content: center;
+}
+button:hover {
+  background: var(--secondary-hover);
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.primary {
+  color: var(--contrast);
+  background: var(--primary);
+}
+.primary:hover {
+  background: var(--hover);
+}
+label {
+  display: grid;
+  gap: 0.4rem;
+  font-size: 0.95rem;
+  margin-top: 0.85rem;
+}
+input {
+  min-width: 0;
+  width: 100%;
+  font-size: 1rem;
+  padding: 0.7rem;
+  border-radius: 0.6rem;
+  border: 1px solid var(--control-border);
+  color: var(--ink);
+  background: var(--field-background);
+}
+.qr {
+  width: min(100%, 14rem);
+  display: block;
+  background: white;
+  margin: 1rem auto;
+}
+summary {
+  cursor: pointer;
+  color: var(--primary-ink);
+}
+code {
+  display: block;
+  user-select: all;
+  overflow-wrap: anywhere;
+  padding: 0.6rem;
+}
+.logout {
+  border-top: 1px solid var(--border);
+  padding-top: 1.25rem;
+  margin-top: 1.25rem;
+}
+.logout button {
+  width: 100%;
+}
+.logout svg {
+  width: 1.1rem;
+}
+.actions button {
+  flex: 1 1 auto;
+}
+[role="alert"] {
+  color: var(--ink);
+  border-left: 3px solid var(--primary);
+  padding-left: 0.6rem;
+}

@@ -90,6 +90,7 @@
 						class="pie"
 						echarts
 						[options]="pie()"
+						(chartClick)="openSlice($event.dataIndex)"
 						[initOpts]="renderer"
 						aria-hidden="true"
 					></div>
