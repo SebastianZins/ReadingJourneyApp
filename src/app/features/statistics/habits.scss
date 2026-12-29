@@ -1,0 +1,215 @@
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+h3 {
+  font-size: 1rem;
+  font-weight: 550;
+  margin: 0.75rem 0;
+}
+.facts,
+.summary,
+.breakdown {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 1.2rem 0;
+}
+.facts > div {
+  border-left: 3px solid var(--primary);
+  padding-left: 0.8rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.facts strong {
+  display: block;
+  color: var(--primary-ink);
+  font-size: 1.25rem;
+}
+.scroll {
+  overflow-x: auto;
+  margin-top: 1rem;
+  padding: 3px;
+}
+.matrix,
+.month {
+  display: grid;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+}
+.matrix {
+  grid-template-columns: 1.6rem repeat(var(--count), minmax(4.5rem, 1fr)) 6.5rem;
+}
+.hourly {
+  grid-template-columns: 1.6rem repeat(24, minmax(1.6rem, 1fr)) 6.5rem;
+}
+.matrix span {
+  font-size: 0.8rem;
+}
+.matrix b {
+  font-weight: 500;
+}
+.weekday {
+  position: sticky;
+  left: 0;
+  background: var(--surface);
+  z-index: 1;
+}
+small {
+  display: block;
+  font-size: 0.7rem;
+  letter-spacing: 0;
+  font-weight: 400;
+}
+.matrix button,
+.month button {
+  padding: 0;
+  border-radius: 0.32rem;
+  height: 1.8rem;
+}
+.matrix button:hover,
+.month button:enabled:hover,
+.spill {
+  outline: 2px solid var(--primary-ink);
+  outline-offset: -1px;
+}
+.matrix .total {
+  background: transparent;
+  font-size: 0.8rem;
+}
+.matrix .column {
+  border-radius: 0;
+  background: linear-gradient(
+    to top,
+    var(--primary-ink) var(--height),
+    transparent var(--height)
+  );
+}
+.hint {
+  color: var(--primary-ink);
+  font-weight: 550;
+}
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem 1.6rem;
+  margin: 1rem 0;
+}
+.month {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+}
+.month span {
+  font-size: 0.72rem;
+}
+.month button {
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 20%;
+}
+.single {
+  grid-template-columns: 1fr;
+  max-width: 38rem;
+  margin-inline: auto;
+}
+.single button {
+  height: clamp(2rem, 7cqi, 3.8rem);
+  aspect-ratio: auto;
+  border-radius: 0.5rem;
+}
+.single .hot {
+  color: var(--contrast);
+  font-weight: 650;
+}
+:host-context(.app-dark) .single .hot {
+  color: #20170f;
+  background-image: linear-gradient(#fff4, #fff4);
+}
+footer {
+  gap: 0.3rem;
+}
+footer i {
+  width: 1rem;
+  height: 1rem;
+  border-radius: 0.25rem;
+}
+.breakdown {
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+  margin-bottom: 0;
+}
+.summary {
+  grid-template-columns: auto 1fr 1fr;
+  text-align: right;
+  font-size: 0.92rem;
+  gap: 0.8rem 0.35rem;
+}
+.summary span:nth-child(3n + 1) {
+  text-align: left;
+}
+.histogram {
+  height: 13rem;
+  min-width: 0;
+}
+.entry {
+  display: grid;
+  gap: 0.55rem;
+  border-top: 1px solid var(--border);
+  padding: 1rem 0;
+  margin-top: 0.8rem;
+}
+.entry a {
+  color: var(--primary-ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+@container (max-width:48rem) {
+  .calendar:not(.single) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .breakdown {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+}
+@container (max-width:36rem) {
+  .calendar:not(.single) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem 0.85rem;
+  }
+  .facts {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.8rem;
+  }
+  .facts > div:first-child {
+    grid-column: 1/-1;
+  }
+  .facts strong {
+    font-size: 1.1rem;
+  }
+  .matrix:not(.hourly) {
+    grid-template-columns: 1.25rem repeat(5, minmax(1.75rem, 1fr)) 3.65rem;
+    gap: 2px;
+  }
+  .matrix:not(.hourly) b {
+    display: none;
+  }
+  .matrix .total {
+    font-size: 0.68rem;
+  }
+  .matrix:not(.hourly) span {
+    font-size: 0.67rem;
+  }
+  .matrix small {
+    font-size: 0.69rem;
+  }
+  .month span {
+    font-size: 0.65rem;
+  }
+  .summary,
+  .summary span {
+    font-size: 0.8rem;
+  }
+}

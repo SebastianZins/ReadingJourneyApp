@@ -1,3 +1,4 @@
+import type { Habits } from "./habits.model";
 export interface Point {
   pages: number;
   milliseconds: number;
@@ -14,6 +15,7 @@ interface RecordsSet {
   speed: ReadingRecord | null;
 }
 export interface Period {
+  habits: Habits | null;
   total: Point;
   finished: number;
   titles: number;

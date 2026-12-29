@@ -1,0 +1,279 @@
+@let h = habits();
+@let s = h.summary;
+@let g = grid();
+<section>
+	<header>
+		<h2>Lesegewohnheiten</h2>
+		<div class="switch" role="group" aria-label="Messwert für beide Heatmaps">
+			@for (key of metrics; track key) {
+				<button
+					[attr.aria-pressed]="metric() === key"
+					(click)="metric.set(key); hover.set('')"
+				>
+					{{ names[key] }}
+				</button>
+			}
+		</div>
+	</header>
+	@if (h.calendar.length) {
+		<div class="facts">
+			<div>
+				Aktive Lesetage<strong>{{ days().size }} von {{ elapsed() }}</strong
+				><span>{{ number((100 * days().size) / elapsed()) }} %</span>
+			</div>
+			<div>
+				{{ current() ? "Aktuelle Serie" : "Serie am Periodenende"
+				}}<strong>{{ h.streak }} {{ h.streak === 1 ? "Tag" : "Tage" }}</strong>
+			</div>
+			<div>
+				Längste Serie<strong
+					>{{ h.longest }} {{ h.longest === 1 ? "Tag" : "Tage" }}</strong
+				>
+			</div>
+		</div>
+		<header>
+			<h3>Wann liest du?</h3>
+			<div class="switch" role="group" aria-label="Auflösung">
+				<button
+					[attr.aria-pressed]="!byHour()"
+					(click)="byHour.set(false); hover.set('')"
+				>
+					Tageszeiten
+				</button>
+				<button
+					[attr.aria-pressed]="byHour()"
+					(click)="byHour.set(true); hover.set('')"
+				>
+					Stunden
+				</button>
+			</div>
+		</header>
+		<div class="scroll">
+			<div
+				class="matrix"
+				[class.hourly]="byHour()"
+				[style.--count]="g.labels.length"
+			>
+				<span>Uhr</span>
+				@for (label of g.labels; track label; let i = $index) {
+					<span>
+						<b>{{ label }}</b>
+						@if (!byHour()) {
+							<small>{{ g.ranges[i].replace(" Uhr", "") }}</small>
+						}
+					</span>
+				}
+				<span>Gesamt</span>
+				@for (row of g.rows; track $index; let d = $index) {
+					<span class="weekday">{{ weekdays[d] }}</span>
+					@for (v of row; track $index; let i = $index) {
+						@let text = label(weekdays[d] + " · " + g.ranges[i], v);
+						<button
+							[style.background]="color(v, g.max)"
+							[attr.aria-label]="text"
+							(focus)="hover.set(text)"
+							(mouseenter)="hover.set(text)"
+							(click)="hover.set(text)"
+						></button>
+					}
+					<button
+						class="total"
+						(click)="hover.set(label(weekdays[d], g.totals[d]))"
+					>
+						{{ format(g.totals[d]) }}
+					</button>
+				}
+				<span>Σ</span>
+				@for (v of g.columns; track $index; let i = $index) {
+					@let text = label(g.ranges[i], v);
+					<button
+						class="column"
+						[style.--height]="
+							g.columnMax ? (100 * v) / g.columnMax + '%' : '0%'
+						"
+						[attr.aria-label]="text"
+						(focus)="hover.set(text)"
+						(mouseenter)="hover.set(text)"
+						(click)="hover.set(text)"
+					></button>
+				}
+			</div>
+		</div>
+		<p class="hint" aria-live="polite">
+			{{ hover() || "Wähle ein Feld oder eine Summe für den genauen Wert." }}
+		</p>
+		<p>
+			Sessions zählen beim Start. Zeit und Seiten verteilen sich auf die
+			jeweiligen Stunden. Serien gelten innerhalb des Zeitraums.
+		</p>
+	} @else {
+		<p>Für deine Lesegewohnheiten fehlen noch gewertete Sessions.</p>
+	}
+</section>
+@if (h.calendar.length) {
+	<section>
+		<header>
+			<h2>Lesekalender</h2>
+			<div
+				class="switch"
+				role="group"
+				aria-label="Kalender und Lesegewohnheiten"
+			>
+				@for (key of metrics; track key) {
+					<button
+						[attr.aria-pressed]="metric() === key"
+						(click)="metric.set(key); hover.set('')"
+					>
+						{{ names[key] }}
+					</button>
+				}
+			</div>
+		</header>
+		@if (tab() === 0) {
+			<div class="pager">
+				<button
+					aria-label="Vorheriges Kalenderjahr"
+					[disabled]="year() <= yearStart()"
+					(click)="changeYear(-1)"
+				>
+					‹
+				</button>
+				<strong>{{ year() }}</strong>
+				<button
+					aria-label="Nächstes Kalenderjahr"
+					[disabled]="year() >= yearEnd()"
+					(click)="changeYear(1)"
+				>
+					›
+				</button>
+			</div>
+		}
+		<div class="calendar" [class.single]="tab() === 2">
+			@for (month of months(); track month.name) {
+				<div>
+					@if (tab() !== 2) {
+						<h3>{{ month.name }}</h3>
+					}
+					<div class="month">
+						@for (day of weekdays; track day) {
+							<span>{{ day }}</span>
+						}
+						@for (date of month.days; track date; let i = $index) {
+							@let activity = days().get(date);
+							@let value = activity?.[metric()] ?? 0;
+							@let text = label((date | date: "dd.MM.yyyy")!, value);
+							<button
+								[disabled]="!activity"
+								[style.grid-column]="i === 0 ? month.offset + 1 : null"
+								[style.background-color]="color(value, peak())"
+								[class.hot]="value > 0"
+								[class.spill]="activity && !value"
+								[attr.aria-label]="text"
+								[title]="text"
+								(click)="selected.set(date)"
+							>
+								@if (tab() === 2) {
+									{{ i + 1 }}
+								}
+							</button>
+						}
+					</div>
+				</div>
+			}
+		</div>
+		<footer>
+			<span>Wenig</span>
+			@for (level of [0, 0.08, 0.28, 0.55, 1]; track level) {
+				<i [style.background]="color(level, 1)"></i>
+			}
+			<span>Viel</span>
+		</footer>
+		<p>
+			Tippe auf einen Lesetag für Bücher und Zeiten. Umrandete Felder zeigen
+			Aktivität ohne Wert für die gewählte Kennzahl.
+		</p>
+	</section>
+	<section>
+		<header>
+			<h2>Deine Lesesessions</h2>
+			<strong>{{ s.count }} gestartet</strong>
+		</header>
+		@if (s.count) {
+			<div class="breakdown">
+				<div>
+					<div class="summary">
+						<span></span><span>Durchschnitt</span><span>Median</span>
+						<span>Dauer</span><strong>{{ duration(s.meanTime) }}</strong
+						><strong>{{ duration(s.medianTime) }}</strong> <span>Seiten</span
+						><strong>{{ number(s.meanPages) }}</strong
+						><strong>{{ number(s.medianPages) }}</strong>
+					</div>
+					<p>
+						Der Median ist der mittlere Wert der sortierten Sessions. Einzelne
+						lange Sessions beeinflussen ihn weniger stark.
+					</p>
+				</div>
+				<div>
+					<h3>Sessiondauer in Minuten</h3>
+					<div
+						class="histogram"
+						echarts
+						[initOpts]="renderer"
+						[options]="distribution()"
+						role="img"
+						[attr.aria-label]="
+							'Sessions nach Dauer in Minuten, Grenzen 10, 20, 30, 45, 60 und 90. Anzahl je Gruppe ' +
+							s.histogram.join(', ')
+						"
+					></div>
+				</div>
+			</div>
+		} @else {
+			<p>Alle Sessions begannen vor diesem Zeitraum.</p>
+		}
+	</section>
+}
+<p-dialog
+	[visible]="!!selected()"
+	(visibleChange)="!$event && selected.set('')"
+	[modal]="true"
+	[dismissableMask]="true"
+	[draggable]="false"
+	[resizable]="false"
+	[style]="{ width: 'min(30rem,94vw)' }"
+	[header]="(selected() | date: 'dd.MM.yyyy') ?? 'Lesetag'"
+>
+	@if (days().get(selected()); as day) {
+		<strong
+			>{{ number(day.pages) }} Seiten · {{ duration(day.milliseconds) }}</strong
+		>
+		<p>
+			{{ day.sessions }}
+			{{ day.sessions === 1 ? "Session" : "Sessions" }} gestartet
+		</p>
+		@let rows = details();
+		@if (rows === "error") {
+			<p role="alert">Tagesdetails konnten nicht geladen werden.</p>
+		} @else if (rows) {
+			@for (row of rows; track $index) {
+				<div class="entry">
+					<a [routerLink]="[bookPath, { id: row.bookId }]">{{
+						row.title || row.bookId
+					}}</a>
+					<span
+						>{{ row.continued ? "Vortag → " : ""
+						}}{{ row.start | date: "HH:mm" }} – {{ row.end | date: "HH:mm"
+						}}{{ row.continues ? " → Folgetag" : "" }}</span
+					>
+					<div>
+						{{ number(row.pages) }} Seiten · {{ duration(row.end - row.start) }}
+					</div>
+				</div>
+			} @empty {
+				<p>Keine Sessions mehr vorhanden.</p>
+			}
+		} @else {
+			<p role="status">Lade Sessions …</p>
+		}
+	}
+</p-dialog>

@@ -1,3 +1,4 @@
+import { HabitsComponent } from "./habits";
 import { Component, computed, inject, signal } from "@angular/core";
 import { toObservable, toSignal } from "@angular/core/rxjs-interop";
 import { HttpParams } from "@angular/common/http";
@@ -36,7 +37,7 @@ echarts.use([
 ]);
 
 @Component({
-  imports: [NgxEchartsDirective, DatePipe],
+  imports: [NgxEchartsDirective, DatePipe, HabitsComponent],
   providers: [provideEchartsCore({ echarts })],
   templateUrl: "./statistics.html",
   styleUrl: "./statistics.scss",

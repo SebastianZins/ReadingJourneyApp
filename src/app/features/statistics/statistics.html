@@ -145,6 +145,13 @@
 				}
 			</footer>
 		</section>
+		@if (p.habits; as habits) {
+			<app-habits
+				[habits]="habits"
+				[current]="!tab() || current()"
+				[tab]="tab()"
+			/>
+		}
 		<section>
 			<header>
 				<h2>Persönliche Rekorde</h2>
