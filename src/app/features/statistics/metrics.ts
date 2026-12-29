@@ -1,3 +1,4 @@
+import type { Goals, Profile } from "./profile.model";
 import type { Habits } from "./habits.model";
 export interface Point {
   pages: number;
@@ -15,6 +16,7 @@ interface RecordsSet {
   speed: ReadingRecord | null;
 }
 export interface Period {
+  profile: Profile;
   habits: Habits | null;
   total: Point;
   finished: number;
@@ -30,6 +32,7 @@ export interface Period {
   days: RecordsSet;
 }
 export interface StatisticsResult {
+  goals: Goals | null;
   current: Period;
   previous: Period | null;
 }

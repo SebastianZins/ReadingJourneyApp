@@ -1,0 +1,169 @@
+@let p = profile();
+<section>
+	<header>
+		<h2>Deine Lesewelt</h2>
+		<div class="switch" role="group" aria-label="Buchstatistik">
+			@for (name of views; track name; let i = $index) {
+				<button [attr.aria-pressed]="view() === i" (click)="choose(i)">
+					{{ name }}
+				</button>
+			}
+		</div>
+	</header>
+	@if (!p.genres.length) {
+		<p>Für diesen Zeitraum liegen noch keine Lesedaten vor.</p>
+	} @else if (view() === 3) {
+		<div class="records">
+			<div>
+				<span>Erste Durchgänge</span><strong>{{ p.firstReads }}</strong>
+			</div>
+			<div>
+				<span>Weitere Durchgänge</span><strong>{{ p.rereads }}</strong>
+			</div>
+			<div>
+				<span>Verschiedene Titel</span><strong>{{ period().titles }}</strong>
+			</div>
+		</div>
+		@if (p.mostRepeated; as book) {
+			<p>
+				Am häufigsten erneut gelesen ·
+				<a [routerLink]="[bookPath, { id: book.id }]">{{ book.title }}</a> ({{
+					book.readings
+				}}×)
+			</p>
+		}
+		<p>
+			Jeder Lesedurchgang mit gewerteten Seiten oder Abschluss im Zeitraum zählt
+			einmal. Frühere Durchgänge desselben Titels zählen auch bei der Zuordnung
+			als Wiederlesen.
+		</p>
+	} @else {
+		<div class="toolbar">
+			<label
+				>Auswertung nach
+				<select
+					#measure
+					[value]="weight()"
+					(change)="
+						weight.set(weights[measure.selectedIndex]); expanded.set(false)
+					"
+				>
+					@for (key of weights; track key) {
+						<option [value]="key" [selected]="weight() === key">
+							{{ names[key] }}
+						</option>
+					}
+				</select></label
+			>
+			@if (genre()) {
+				<button (click)="choose(0)">‹ Alle Genres</button>
+			}
+		</div>
+		@if (genre()) {
+			<h3>{{ genre() }} · Untergenres</h3>
+		}
+		@if (view() === 2) {
+			<div class="records">
+				<div>
+					<span>Ø Seiten pro Titel</span
+					><strong>{{ p.meanLength ? number(p.meanLength) : "–" }}</strong>
+				</div>
+				@for (book of [p.shortest, p.longest]; track $index) {
+					<div>
+						<span>{{ $index === 0 ? "Kürzestes Buch" : "Längstes Buch" }}</span>
+						@if (book) {
+							<strong>{{ number(book.pages) }} Seiten</strong
+							><a [routerLink]="[bookPath, { id: book.id }]">{{
+								book.title
+							}}</a>
+						} @else {
+							–
+						}
+					</div>
+				}
+			</div>
+		}
+		@if (rows().length) {
+			<div class="layout" [class.donut]="view() === 0">
+				@if (view() === 0) {
+					<div
+						class="pie"
+						echarts
+						[options]="pie()"
+						[initOpts]="renderer"
+						aria-hidden="true"
+					></div>
+				}
+				<div class="ranking">
+					@for (row of visible(); track row.name) {
+						<div>
+							<div class="line">
+								@if (row.drill) {
+									<button class="link" (click)="choose(0, row.name)">
+										{{ row.name }} ›
+									</button>
+								} @else {
+									<strong
+										>{{ row.name
+										}}{{
+											view() === 2 && row.name !== "Unbekannt" ? " Seiten" : ""
+										}}</strong
+									>
+								}
+								<span
+									>{{ format(row.value) }} · {{ number(row.percent) }} %</span
+								>
+							</div>
+							<div class="track">
+								<div
+									[style.background]="row.color"
+									[style.width.%]="row.percent"
+								></div>
+							</div>
+							@if (previous()) {
+								<span>{{ comparison() }} · {{ format(row.before) }}</span>
+							}
+						</div>
+					}
+					@if (rows().length > 7) {
+						<button (click)="expanded.set(!expanded())">
+							{{
+								expanded()
+									? "Weniger anzeigen"
+									: "Alle " + rows().length + " anzeigen"
+							}}
+						</button>
+					}
+				</div>
+			</div>
+		} @else {
+			<p>Für diese Kennzahl gibt es noch keine Werte.</p>
+		}
+		@if (view() === 0) {
+			<p>
+				Mehrere Genres teilen sich den Wert eines Buches gleichmäßig. Wähle ein
+				Genre mit Pfeil, um seine Untergenres zu sehen.
+			</p>
+		}
+		@if (view() === 1) {
+			<p>
+				Bei mehreren Autoren zählt jeder Beitrag vollständig. Die Prozente
+				beziehen sich auf alle Autorenbeiträge.
+			</p>
+		}
+		@if (view() === 2) {
+			<p>
+				Für die durchschnittliche Länge zählt jeder Titel mit bekannter
+				Seitenzahl einmal.
+			</p>
+		}
+	}
+</section>
+@if (insights().length) {
+	<section class="insights">
+		<h2>Was fällt auf?</h2>
+		@for (text of insights(); track text) {
+			<p>{{ text }}</p>
+		}
+	</section>
+}

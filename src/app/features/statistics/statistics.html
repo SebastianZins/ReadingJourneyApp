@@ -75,11 +75,24 @@
 			</button>
 		</div>
 		@if (stats.previous) {
-			<p>
-				Veränderung zum {{ previousLabel()
-				}}{{ current() ? " bis zum gleichen Kalendertag" : "" }}. Ohne
-				Vergleichswert erscheint „–“.
-			</p>
+			<label class="comparison"
+				>Vergleich mit
+				<select
+					#baseline
+					[value]="offset()"
+					(change)="offset.set(+baseline.value)"
+				>
+					@for (option of comparisons(); track option.offset) {
+						<option
+							[value]="option.offset"
+							[selected]="offset() === option.offset"
+						>
+							{{ option.label }}
+						</option>
+					}
+				</select>
+				{{ current() ? "bis zum gleichen Kalendertag" : "" }}
+			</label>
 		}
 		@if (p.unknownLengths) {
 			<p>
@@ -87,6 +100,17 @@
 				{{ p.unknownLengths === 1 ? "Titel" : "Titeln" }} fehlt die Seitenzahl.
 				Offene Buchanteile bleiben unberücksichtigt.
 			</p>
+		}
+		@if (tab() && p.habits) {
+			<app-reading-goals
+				[period]="p"
+				[monthly]="tab() === 2"
+				[title]="title()"
+				[ongoing]="current()"
+				[goals]="goals()"
+				(saved)="goals.set($event)"
+				(showPace)="showPace($event)"
+			/>
 		}
 		<section>
 			<header>
@@ -109,7 +133,10 @@
 				</p>
 			}
 			@if (
-				t.milliseconds || t.pages > p.untracked || (compare() && stats.previous)
+				t.milliseconds ||
+				t.pages > p.untracked ||
+				target() ||
+				(compare() && stats.previous)
 			) {
 				<div
 					class="plot"
@@ -145,6 +172,13 @@
 				}
 			</footer>
 		</section>
+		@if (p.profile) {
+			<app-reading-profile
+				[period]="p"
+				[previous]="stats.previous"
+				[comparison]="previousLabel()"
+			/>
+		}
 		@if (p.habits; as habits) {
 			<app-habits
 				[habits]="habits"

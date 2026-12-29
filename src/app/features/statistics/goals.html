@@ -1,0 +1,102 @@
+<section>
+	<header>
+		<h2>Leseziele · {{ title() }}</h2>
+		@if (!editing()) {
+			<button (click)="edit()">
+				{{ active().length ? "Bearbeiten" : "Ziele setzen" }}
+			</button>
+		}
+	</header>
+	@if (editing()) {
+		<form #form="ngForm" (ngSubmit)="form.valid && save()">
+			<div class="targets">
+				@for (key of keys; track key) {
+					<label
+						>{{ labels[key] }}
+						<input
+							type="number"
+							inputmode="numeric"
+							min="1"
+							[max]="
+								key === 'days'
+									? span().total
+									: key === 'minutes'
+										? 1440
+										: 2147483647
+							"
+							step="1"
+							[name]="key"
+							[(ngModel)]="draft[key]"
+							[disabled]="busy()"
+						/>
+					</label>
+				}
+			</div>
+			<p>
+				Ganze Zahlen ab 1. Leere Felder entfernen das jeweilige Ziel für
+				{{ title() }}. Für das Tagesziel zählt jeder Tag, an dem du die Minuten
+				erreichst.
+			</p>
+			@if (form.invalid) {
+				<p role="alert">
+					Prüfe deine Eingaben. Maximal {{ span().total }} Lesetage und 1.440
+					Minuten pro Tag.
+				</p>
+			}
+			@if (error()) {
+				<p role="alert">
+					Speichern fehlgeschlagen. Prüfe die Eingaben und versuche es erneut.
+				</p>
+			}
+			<footer>
+				<button type="button" [disabled]="busy()" (click)="editing.set(false)">
+					Abbrechen</button
+				><button class="save" [disabled]="busy() || form.invalid">
+					{{ busy() ? "Speichert …" : "Speichern" }}
+				</button>
+			</footer>
+		</form>
+	} @else if (active().length) {
+		<div class="targets">
+			@for (row of progress(); track row.key) {
+				<div>
+					<span>{{
+						row.key === "minutes"
+							? number(row.goal) + " Min. erreicht an"
+							: labels[row.key]
+					}}</span>
+					<strong
+						>{{ number(row.value) }} / {{ number(row.target) }}
+						{{ row.key === "minutes" ? "Tagen" : "" }}</strong
+					>
+					<progress
+						[attr.aria-label]="labels[row.key]"
+						[max]="row.target"
+						[value]="row.value"
+					></progress>
+					<span
+						>{{
+							row.percent >= 100 ? "Ziel erreicht" : number(row.percent) + " %"
+						}}
+						@if (row.forecast !== null) {
+							· Hochrechnung {{ number(row.forecast) }}
+						}
+					</span>
+					@if (row.key === "books" || row.key === "pages") {
+						<button class="pace" (click)="showPace.emit(row.key)">
+							Soll-Linie anzeigen ↓
+						</button>
+					}
+				</div>
+			}
+		</div>
+		@if (ongoing()) {
+			<p>Die Hochrechnung verwendet den bisherigen Schnitt pro Kalendertag.</p>
+		}
+	} @else {
+		<p>
+			Plane Bücher, Seiten, tägliche Lesezeit oder aktive Lesetage für diesen
+			Zeitraum.
+		</p>
+	}
+</section>

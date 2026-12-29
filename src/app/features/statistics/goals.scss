@@ -1,0 +1,49 @@
+:host {
+  display: block;
+}
+.targets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 1.2rem;
+  margin-top: 1rem;
+}
+.targets > div,
+label {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.45rem;
+}
+strong {
+  font-size: 1.25rem;
+  color: var(--primary-ink);
+}
+progress {
+  width: 100%;
+  height: 0.65rem;
+  accent-color: var(--primary-ink);
+}
+input {
+  width: 100%;
+  height: 2.6rem;
+  border: 1px solid var(--control-border);
+  border-radius: 0.5rem;
+  padding: 0.5rem;
+  color: var(--ink);
+  background: var(--field-background);
+  font: inherit;
+}
+.save {
+  background: var(--primary);
+  color: var(--contrast);
+}
+.pace {
+  background: transparent;
+  text-align: left;
+  padding: 0.25rem 0;
+  color: var(--primary-ink);
+  font-size: 0.875rem;
+}
+footer {
+  margin-top: 1rem;
+}

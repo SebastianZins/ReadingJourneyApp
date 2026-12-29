@@ -1,12 +1,21 @@
+import { ProfileComponent } from "./profile";
+import { GoalsComponent } from "./goals";
+import { emptyGoals, pace } from "./profile.model";
 import { HabitsComponent } from "./habits";
-import { Component, computed, inject, signal } from "@angular/core";
+import {
+  Component,
+  computed,
+  inject,
+  linkedSignal,
+  signal,
+} from "@angular/core";
 import { toObservable, toSignal } from "@angular/core/rxjs-interop";
 import { HttpParams } from "@angular/common/http";
 import { DatePipe } from "@angular/common";
 import { catchError, of, startWith, switchMap } from "rxjs";
 import { NgxEchartsDirective, provideEchartsCore } from "ngx-echarts";
 import * as echarts from "echarts/core";
-import { LineChart, BarChart } from "echarts/charts";
+import { LineChart, BarChart, PieChart } from "echarts/charts";
 import {
   GridComponent,
   TooltipComponent,
@@ -29,6 +38,7 @@ import {
 
 echarts.use([
   LineChart,
+  PieChart,
   BarChart,
   GridComponent,
   TooltipComponent,
@@ -37,7 +47,13 @@ echarts.use([
 ]);
 
 @Component({
-  imports: [NgxEchartsDirective, DatePipe, HabitsComponent],
+  imports: [
+    NgxEchartsDirective,
+    DatePipe,
+    HabitsComponent,
+    ProfileComponent,
+    GoalsComponent,
+  ],
   providers: [provideEchartsCore({ echarts })],
   templateUrl: "./statistics.html",
   styleUrl: "./statistics.scss",
@@ -91,8 +107,25 @@ export class Statistics {
       : (this.tab() === 2 ? this.months[this.date().getMonth()] + " " : "") +
         this.date().getFullYear(),
   );
-  readonly previousLabel = computed(() =>
-    this.tab() === 1 ? "Vorjahr" : "Vormonat",
+  readonly offset = signal(1);
+  readonly comparisons = computed(() =>
+    (this.tab() === 1 ? [1, 2, 3, 4, 5] : [1, 2, 3, 6, 12, 24]).map(
+      (offset) => {
+        const d = this.date();
+        const label =
+          this.tab() === 1
+            ? String(d.getFullYear() - offset)
+            : new Date(d.getFullYear(), d.getMonth() - offset).toLocaleString(
+                "de-DE",
+                { month: "long", year: "numeric" },
+              );
+        return { offset, label };
+      },
+    ),
+  );
+  readonly previousLabel = computed(
+    () =>
+      this.comparisons().find((x) => x.offset === this.offset())?.label ?? "",
   );
   readonly current = computed(
     () =>
@@ -108,6 +141,8 @@ export class Statistics {
           Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
         );
         if (this.tab()) params = params.set("year", this.date().getFullYear());
+        if (this.tab() && this.offset() > 1)
+          params = params.set("compare", this.offset());
         if (this.tab() === 2)
           params = params.set("month", this.date().getMonth() + 1);
         return params;
@@ -130,9 +165,36 @@ export class Statistics {
     const r = this.result();
     return r && r !== "error" ? r : null;
   });
+  readonly goals = linkedSignal(() => this.data()?.goals ?? emptyGoals);
+  showPace(key: "books" | "pages" | "milliseconds") {
+    this.metric.set(key);
+    this.cumulative.set(true);
+  }
+  readonly target = computed(() => {
+    const key = this.metric();
+    const h = this.data()?.current.habits;
+    if (
+      !this.tab() ||
+      !h ||
+      !this.cumulative() ||
+      (key !== "pages" && key !== "books")
+    )
+      return null;
+    const goal = this.goals()[key];
+    return goal
+      ? pace(
+          h.start,
+          h.end,
+          this.tab() === 2,
+          goal,
+          this.data()!.current.points.length,
+        )
+      : null;
+  });
   select(i: number) {
     if (i === this.tab()) return;
     this.tab.set(i);
+    this.offset.set(1);
     this.date.set(new Date(this.now.getFullYear(), this.now.getMonth()));
     this.unit.set(null);
   }
@@ -219,7 +281,7 @@ export class Statistics {
         left: 8,
         right: 14,
         top: 50,
-        bottom: previous ? 48 : 12,
+        bottom: previous || this.target() ? 55 : 12,
         containLabel: true,
       },
       tooltip: {
@@ -228,7 +290,11 @@ export class Statistics {
         valueFormatter: (v: number | null) =>
           v == null ? "–" : number(v) + " " + label,
       },
-      legend: { show: !!previous, bottom: 0, textStyle: { color: text } },
+      legend: {
+        show: !!previous || !!this.target(),
+        bottom: 0,
+        textStyle: { color: text },
+      },
       xAxis: {
         type: "category",
         data: labels,
@@ -247,6 +313,19 @@ export class Statistics {
         plot(data.current.points, this.title()),
         ...(previous
           ? [plot(previous.points, this.previousLabel(), true)]
+          : []),
+        ...(this.target()
+          ? [
+              {
+                name: "Soll",
+                type: "line",
+                data: this.target(),
+                symbol: "diamond",
+                symbolSize: 5,
+                itemStyle: { color: text },
+                lineStyle: { type: "dotted", width: 2 },
+              },
+            ]
           : []),
       ],
     };
