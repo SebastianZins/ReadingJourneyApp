@@ -1,6 +1,6 @@
 import {
   BarcodeScanner,
-  googleScanQuery,
+  scanQuery,
   PublicationCode,
 } from "../barcodeScanner/barcodeScanner";
 import { BookSort } from "../../core/models/books/bookSort";
@@ -77,7 +77,6 @@ export class BookOverviewListComponent {
     signal(undefined);
   @Input() public showLoadMore = false;
   @Input() reading = false;
-  @Input() googleSearch = false;
   @Input() public parentRoute = "/";
 
   @Output() public itemClick = new EventEmitter<string>();
@@ -94,9 +93,7 @@ export class BookOverviewListComponent {
   @Output() public loadMore = new EventEmitter<void>();
 
   async onScan(code: PublicationCode) {
-    this.searchQueryData = this.googleSearch
-      ? await googleScanQuery(code)
-      : { ...code };
+    this.searchQueryData = await scanQuery(code);
     this.showAllFilterOptions.set(!this.searchQueryData.search);
     this.onSearch();
   }

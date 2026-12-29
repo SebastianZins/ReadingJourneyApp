@@ -14,10 +14,15 @@ import { TooltipModule } from "primeng/tooltip";
 
 export type PublicationCode = { isbn: string } | { issn: string };
 
-export async function googleScanQuery(code: PublicationCode) {
+export async function scanQuery(code: PublicationCode) {
   if ("issn" in code) return code;
-  const { parse } = await import("isbn3");
-  return { search: parse(code.isbn)?.isbn13h ?? code.isbn };
+  try {
+    const { formatIsbn } = await import("./formatIsbn");
+    return { search: formatIsbn(code.isbn) };
+  } catch {
+    // A missing lazy chunk must not silently discard a successful scan.
+    return { search: code.isbn };
+  }
 }
 
 export function publicationCode(raw: string): PublicationCode | null {

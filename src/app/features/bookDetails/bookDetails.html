@@ -69,20 +69,31 @@
 						class="nfc-link"
 						severity="secondary"
 						[text]="true"
-						pTooltip="NFC-Link kopieren"
+						pTooltip="Link zum Starten oder Beenden einer Lesesession kopieren"
+						tooltipPosition="top"
 						aria-label="NFC-Link kopieren"
 						(click)="copyNfcLink(book.id)"
 					>
 						<svg data-p-icon="link" aria-hidden="true"></svg>
 					</button>
 				</div>
-				<span role="status" class="copy-feedback">
-					@if (copied()) {
-						NFC-Link kopiert
-					}
+			</div>
+		</header>
+
+		@if (nfcInfo()) {
+			<p-dialog
+				[header]="manualLink() ? 'NFC-Link kopieren' : 'NFC-Link kopiert'"
+				[(visible)]="nfcInfo"
+				[modal]="true"
+				[draggable]="false"
+				[resizable]="false"
+				appendTo="body"
+				[style]="{ width: 'min(92vw, 26rem)' }"
+			>
+				<div class="nfc-info">
 					@if (manualLink()) {
 						<label
-							>NFC-Link manuell kopieren
+							>Bitte kopiere den Link manuell.
 							<input
 								readonly
 								[value]="manualLink()"
@@ -91,10 +102,25 @@
 							/>
 						</label>
 					}
-				</span>
-			</div>
-		</header>
-
+					<p>
+						Schreibe den Link mit einer NFC-App als URL auf einen Tag und lege
+						ihn in dein Buch.
+					</p>
+					<p>
+						Beim Öffnen des Links startet nach der Anmeldung automatisch eine
+						Lesesession für <strong>{{ book.title }}</strong>.
+					</p>
+					<p>
+						Liest du dieses Buch schon, öffnet sich die Seiteneingabe zum
+						Beenden. Läuft eine andere Session, wirst du vor dem Wechsel
+						gefragt.
+					</p>
+					<button pButton type="button" (click)="nfcInfo.set(false)">
+						Verstanden
+					</button>
+				</div>
+			</p-dialog>
+		}
 		<section class="book-panel reading">
 			<h2 class="book-section-title">Lesefortschritt</h2>
 			<reading-progress [book]="book" [details]="true" />
@@ -174,8 +200,19 @@
 																: "dd.MM.yy, HH:mm"))
 										}}</strong
 									>
-									<span
-										>S. {{ row.sessionStartPage }} →
+									<span>
+										@if (row.excludeFromStatistics) {
+											<svg
+												data-p-icon="eye-slash"
+												role="img"
+												aria-label="Von der Statistik ausgeschlossen"
+												pTooltip="Von der Statistik ausgeschlossen"
+												tooltipPosition="top"
+												appendTo="body"
+												class="excluded-session"
+											></svg>
+										}
+										S. {{ row.sessionStartPage }} →
 										{{ row.sessionEndPage ?? "…" }} ·
 										{{
 											duration(

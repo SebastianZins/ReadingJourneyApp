@@ -88,7 +88,12 @@ it.each([true, false])(
     expect(store.modal()).toBe("switch");
     expect(change).not.toHaveBeenCalled();
     store.pages = -2;
+    store.excludeFromStatistics = true;
     await store.submit(discard);
+    expect(change.mock.calls[0][0].excludeFromStatistics).toBe(
+      discard ? undefined : true,
+    );
+    expect(change.mock.calls[1][0].excludeFromStatistics).toBeUndefined();
     expect(change.mock.calls[0][0]).toMatchObject({
       action: discard ? "delete" : "stop",
       bookId: "b",
@@ -136,10 +141,16 @@ it("can finish directly in the stop dialog with one request", async () => {
   store.open("stop", { ...book, id: "b" }, store.active());
   store.setPosition(true);
   store.setFinished(true);
+  store.excludeFromStatistics = true;
   expect(store.pages).toBe(100);
   await store.submit();
   expect(change).toHaveBeenCalledExactlyOnceWith(
-    expect.objectContaining({ action: "stop", status: 4, pages: 93 }),
+    expect.objectContaining({
+      action: "stop",
+      status: 4,
+      pages: 93,
+      excludeFromStatistics: true,
+    }),
   );
   expect(store.modal()).toBeNull();
 });
@@ -151,4 +162,24 @@ it("offers completion at the last page if it was not selected", async () => {
   store.pages = 93;
   await store.submit();
   expect(store.modal()).toBe("finish");
+});
+
+it("keeps the reading status when scanning into the general search", async () => {
+  const fixture = TestBed.createComponent(ReadingOverviewComponent);
+  fixture.detectChanges();
+  const list: LibraryComponent = fixture.debugElement.query(
+    By.directive(LibraryComponent),
+  ).componentInstance;
+  const navigate = vi
+    .spyOn(TestBed.inject(Router), "navigate")
+    .mockResolvedValue(true);
+  await list.bookOverviewList.onScan({ isbn: "9780441172719" });
+  expect(getLibraryItems).toHaveBeenLastCalledWith("lastRead", false, {
+    search: "978-0-441-17271-9",
+    status: 1,
+  });
+  expect(navigate).toHaveBeenCalledWith([
+    "read",
+    expect.objectContaining({ search: "978-0-441-17271-9" }),
+  ]);
 });

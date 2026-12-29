@@ -13,6 +13,7 @@ export interface IReadingSession {
   sessionEndPage: number | null;
   pagesRead: number;
   cycleId?: string;
+  excludeFromStatistics?: boolean;
 }
 
 export interface ReadingCycle {
@@ -51,4 +52,5 @@ export interface ReadingAction {
   end?: number;
   status?: EReadingStatus;
   newCycle?: boolean;
+  excludeFromStatistics?: boolean;
 }

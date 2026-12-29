@@ -6,11 +6,9 @@ p-dialog button {
   min-height: 44px;
 }
 .scan-button {
-  width: 44px;
+  width: var(--search-height, 44px);
+  height: var(--search-height, 44px);
   padding: 0;
-  @media (pointer: coarse) {
-    min-height: 44px;
-  }
 }
 svg {
   width: 1.2rem;

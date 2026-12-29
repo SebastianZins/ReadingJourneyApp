@@ -337,9 +337,19 @@ it("copies a portable NFC URL and starts once after resolving the book", async (
     expect(writeText).toHaveBeenCalledWith(
       new URL("nfc/G%3A%3Adune", document.baseURI).href,
     );
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(page.nfcInfo()).toBe(true);
+    const info = document.querySelector(".nfc-info")!;
+    expect(info.textContent).toContain("als URL");
+    expect(info.textContent).toContain("Dune");
+    expect(info.textContent).toContain("Seiteneingabe");
+    info.querySelector("button")!.click();
+    expect(page.nfcInfo()).toBe(false);
     writeText.mockRejectedValueOnce(new Error());
     await page.copyNfcLink(book.id);
     expect(page.manualLink()).toBe(writeText.mock.calls[0][0]);
+    expect(page.nfcInfo()).toBe(true);
   } finally {
     if (previous) Object.defineProperty(navigator, "clipboard", previous);
     else Reflect.deleteProperty(navigator, "clipboard");
@@ -391,4 +401,126 @@ it("does not toggle the session on a normal details visit", async () => {
   );
   expect(page.reading.modal()).toBeNull();
   expect(change).not.toHaveBeenCalled();
+});
+
+it("submits only the pages read and renders each session after a manual position", async () => {
+  getBookDetails.mockReturnValue(of({ ...book, status: 0 }));
+  const harness = await RouterTestingHarness.create();
+  const details = await harness.navigateByUrl(
+    "/bookDetails;id=G::dune",
+    BookDetails,
+  );
+  const store = details.reading;
+  const cycle = (readPages: number) => ({
+    bookId: book.id,
+    status: 1,
+    readPages,
+    totalReadingTime: 0,
+  });
+  summary.mockReturnValue(of({ cycles: [cycle(131)], count: 0 }));
+  store.open("position", book);
+  store.pages = 131;
+  await store.submit();
+  const rows = [];
+  for (const [start, pages, end] of [
+    [131, 46, 177],
+    [177, 30, 207],
+  ]) {
+    const active = {
+      id: "row" + start,
+      bookId: book.id,
+      sessionStartPage: start,
+      sessionStart: Date.now(),
+      sessionEnd: null,
+      updatedAt: 1,
+    };
+    summary.mockReturnValue(
+      of({ active, cycles: [cycle(start)], count: rows.length + 1 }),
+    );
+    store.begin(details.bookData()!);
+    await vi.waitFor(() =>
+      expect(store.active()?.sessionStartPage).toBe(start),
+    );
+    store.open("stop", details.bookData()!, store.active());
+    store.pages = pages;
+    rows.unshift({
+      ...active,
+      sessionEndPage: end,
+      pagesRead: pages,
+      sessionEnd: Date.now(),
+    });
+    summary.mockReturnValue(of({ cycles: [cycle(end)], count: rows.length }));
+    getSessions.mockReturnValue(of([...rows]));
+    await store.submit();
+    expect(change).toHaveBeenLastCalledWith(
+      expect.objectContaining({ action: "stop", pages, sessionId: active.id }),
+    );
+    harness.detectChanges();
+    expect(
+      harness.routeNativeElement!.querySelector("reading-progress .facts")
+        ?.textContent,
+    ).toContain(end + " von 412 Seiten");
+    expect(details.rows()[0]).toMatchObject({
+      sessionStartPage: start,
+      sessionEndPage: end,
+    });
+  }
+  expect(details.rows()[1]).toMatchObject({
+    sessionStartPage: 131,
+    sessionEndPage: 177,
+  });
+});
+
+it("allows excluding and restoring a session without rounding the original times", async () => {
+  getBookDetails.mockReturnValue(of({ ...book, status: 1 }));
+  const harness = await RouterTestingHarness.create();
+  const details = await harness.navigateByUrl(
+    "/bookDetails;id=G::dune",
+    BookDetails,
+  );
+  const store = details.reading;
+  store.open("manual", book);
+  harness.detectChanges();
+  await harness.fixture.whenStable();
+  const checkbox = () =>
+    document.querySelector<HTMLInputElement>(
+      "input[name=excludeFromStatistics]",
+    )!;
+  expect(checkbox().checked).toBe(false);
+  expect(document.querySelector(".statistics-help")).not.toBeNull();
+  checkbox().click();
+  store.pages = 8;
+  await store.submit();
+  expect(change).toHaveBeenLastCalledWith(
+    expect.objectContaining({ action: "manual", excludeFromStatistics: true }),
+  );
+  const row = {
+    id: "test",
+    sessionStart: 1000123,
+    sessionEnd: 1000987,
+    sessionStartPage: 0,
+    sessionEndPage: 8,
+    bookId: book.id,
+    userId: "u",
+    pagesRead: 8,
+    createdAt: 1,
+    updatedAt: 2,
+    excludeFromStatistics: true,
+  };
+  store.open("edit", book, row);
+  harness.detectChanges();
+  await harness.fixture.whenStable();
+  expect(store.excludeFromStatistics).toBe(true);
+  store.excludeFromStatistics = false;
+  await store.submit();
+  expect(change).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      action: "edit",
+      excludeFromStatistics: false,
+      start: 1000123,
+      end: 1000987,
+    }),
+  );
+  store.open("manual", book);
+  expect(store.excludeFromStatistics).toBe(false);
 });

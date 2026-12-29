@@ -181,7 +181,7 @@ it("requires a search term beyond language and accepts ISSN alone", () => {
   expect(list.bookSearchQueryIsEmpty({ issn: "1234-5678" })).toBe(false);
 });
 
-it("runs a scan as a fresh identifier search", () => {
+it("runs a scan as a fresh identifier search", async () => {
   const { list, fixture, root } = setup();
   fixture.detectChanges();
   expect(
@@ -193,16 +193,18 @@ it("runs a scan as a fresh identifier search", () => {
   const search = vi.fn();
   list.searchBooks.subscribe(search);
   list.searchQueryData = { title: "old", language: "de" };
-  list.onScan({ issn: "12345679" });
+  await list.onScan({ issn: "12345679" });
   expect(search).toHaveBeenCalledWith({ issn: "12345679" });
   expect(list.showAllFilterOptions()).toBe(true);
 });
 
-it("keeps the plain ISBN for local library scans", async () => {
+it("uses the formatted ISBN in the search bar for all book scans", async () => {
   const { list, fixture } = setup();
   fixture.detectChanges();
   const search = vi.fn();
   list.searchBooks.subscribe(search);
   await list.onScan({ isbn: "9780441172719" });
-  expect(search).toHaveBeenCalledExactlyOnceWith({ isbn: "9780441172719" });
+  expect(search).toHaveBeenCalledExactlyOnceWith({
+    search: "978-0-441-17271-9",
+  });
 });

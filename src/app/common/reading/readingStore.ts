@@ -67,6 +67,7 @@ export class ReadingStore {
   newCycle = false;
   position = false;
   finished = false;
+  excludeFromStatistics = false;
 
   get delta(): number | null {
     if (this.pages == null) return null;
@@ -160,6 +161,7 @@ export class ReadingStore {
     this.position = false;
     this.finished = false;
     this.session = session;
+    this.excludeFromStatistics = session?.excludeFromStatistics ?? false;
     this.pages =
       mode === "position"
         ? (book.readPages ?? 0)
@@ -189,6 +191,8 @@ export class ReadingStore {
       sessionId: row?.id,
       version: row?.updatedAt,
     };
+    if (action === "manual" || action === "edit" || action === "stop")
+      command.excludeFromStatistics = this.excludeFromStatistics;
     const finish = action === "stop" && this.finished;
     if (finish) command.status = Status.Finished;
     if (
@@ -210,8 +214,15 @@ export class ReadingStore {
       command.pages = this.delta!;
     }
     if (action === "manual" || action === "edit") {
-      command.start = Date.parse(this.start);
-      command.end = Date.parse(this.end);
+      // datetime-local displays seconds. Keep the original millisecond precision on flag-only edits.
+      command.start =
+        row && this.start === localTime(row.sessionStart)
+          ? row.sessionStart
+          : Date.parse(this.start);
+      command.end =
+        row?.sessionEnd != null && this.end === localTime(row.sessionEnd)
+          ? row.sessionEnd
+          : Date.parse(this.end);
       if (!(command.start < command.end && command.end <= Date.now())) {
         this.error.set(
           "Start und Ende prüfen. Die Session muss in der Vergangenheit liegen.",

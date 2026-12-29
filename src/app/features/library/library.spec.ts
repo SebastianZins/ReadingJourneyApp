@@ -68,6 +68,21 @@ describe("Library", () => {
     expect(getLibraryItems).toHaveBeenLastCalledWith("lastRead", false, {});
   });
 
+  it("searches the library by formatted barcode without old filters", async () => {
+    component.bookOverviewList.searchQueryData = {
+      title: "old",
+      language: "de",
+    };
+    await component.bookOverviewList.onScan({ isbn: "9780441172719" });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector(".scan-field input").value).toBe(
+      "978-0-441-17271-9",
+    );
+    expect(getLibraryItems).toHaveBeenLastCalledWith("createdAt", true, {
+      search: "978-0-441-17271-9",
+    });
+  });
   it("restores sorting without filters from the route", async () => {
     const harness = await RouterTestingHarness.create();
     const library = await harness.navigateByUrl(

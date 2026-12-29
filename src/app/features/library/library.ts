@@ -123,6 +123,7 @@ export class LibraryComponent implements OnInit {
       language:
         params.parseStringParamMap("language") ??
         (this.reading ||
+        /^97[89]\d{10}$/.test(search?.replaceAll("-", "") ?? "") ||
         params.parseStringParamMap("isbn") ||
         params.parseStringParamMap("issn")
           ? undefined

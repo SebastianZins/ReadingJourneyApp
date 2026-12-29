@@ -1,3 +1,5 @@
+import { DialogModule } from "primeng/dialog";
+import { EyeSlash } from "@primeicons/angular/eye-slash";
 import { Link } from "@primeicons/angular/link";
 import { nfcLink, NfcVisit } from "../../core/helper/nfcLink";
 import { Trash } from "@primeicons/angular/trash";
@@ -35,6 +37,8 @@ import { map, EMPTY } from "rxjs";
   providers: [ReadingStore],
   imports: [
     Link,
+    EyeSlash,
+    DialogModule,
     Trash,
     Pencil,
     Stop,
@@ -104,7 +108,7 @@ export class BookDetails {
     }
   }
 
-  readonly copied = signal(false);
+  readonly nfcInfo = signal(false);
   readonly manualLink = signal("");
   async copyNfcLink(id: string) {
     const link = nfcLink(id);
@@ -112,11 +116,11 @@ export class BookDetails {
       await navigator.clipboard.writeText(link);
       if (this.bookData()?.id !== id) return;
       this.manualLink.set("");
-      this.copied.set(true);
+      this.nfcInfo.set(true);
     } catch {
       if (this.bookData()?.id !== id) return;
-      this.copied.set(false);
       this.manualLink.set(link);
+      this.nfcInfo.set(true);
     }
   }
 
@@ -150,7 +154,7 @@ export class BookDetails {
       .subscribe((data) => {
         const visit = router.currentNavigation()?.extras.info;
         pendingNfc = visit instanceof NfcVisit && visit.bookId === data.id;
-        this.copied.set(false);
+        this.nfcInfo.set(false);
         this.manualLink.set("");
         this.bookData.set(data);
         this.reading.modal.set(null);

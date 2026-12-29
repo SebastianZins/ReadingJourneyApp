@@ -22,6 +22,10 @@
 }
 
 .scan-field {
+  --search-height: 2.25rem;
+  @media (pointer: coarse) {
+    --search-height: 44px;
+  }
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -142,6 +146,9 @@ p-select {
   }
 }
 
+.scan-field input {
+  height: var(--search-height);
+}
 .scan-field p-iconfield {
   flex: 1;
   min-width: 0;

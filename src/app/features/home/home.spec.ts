@@ -70,6 +70,7 @@ it("renders three book links and progress and stops a live timer using the commo
       action: "stop",
       bookId: "a",
       pages: 15,
+      excludeFromStatistics: false,
       sessionId: "session",
       version: 123,
     }),

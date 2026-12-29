@@ -267,15 +267,22 @@
   width: 2.75rem;
   color: var(--muted);
 }
-.copy-feedback {
-  font-size: 0.85rem;
-  color: var(--muted);
-  text-align: end;
+.excluded-session {
+  width: 0.95rem;
+  height: 0.95rem;
+  vertical-align: middle;
+  margin-right: 0.2rem;
 }
-.copy-feedback:empty {
-  display: none;
+.nfc-info {
+  display: grid;
+  gap: 1rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
-.copy-feedback input {
+.nfc-info p {
+  margin: 0;
+}
+.nfc-info input {
   display: block;
   width: 100%;
   margin-top: 0.4rem;

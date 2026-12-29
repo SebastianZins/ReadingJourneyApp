@@ -136,6 +136,27 @@
 							Buch fertig gelesen</label
 						>
 					}
+					<div class="statistics-option">
+						<label class="finish">
+							<input
+								type="checkbox"
+								name="excludeFromStatistics"
+								[(ngModel)]="store.excludeFromStatistics"
+							/>
+							Aus Statistik ausschließen
+						</label>
+						<button
+							type="button"
+							class="statistics-help"
+							aria-label="Was bedeutet aus Statistik ausschließen?"
+							[pTooltip]="statisticsHelp"
+							tooltipPosition="top"
+							tooltipEvent="both"
+							appendTo="body"
+						>
+							<svg data-p-icon="info-circle" aria-hidden="true"></svg>
+						</button>
+					</div>
 				}
 				@if (store.error()) {
 					<p role="alert">{{ store.error() }}</p>

@@ -60,3 +60,26 @@ p {
   width: 1.15rem;
   height: 1.15rem;
 }
+
+.statistics-option {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  justify-content: space-between;
+}
+.statistics-help {
+  display: grid;
+  place-items: center;
+  flex: 0 0 2.75rem;
+  color: var(--primary-ink);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.statistics-help svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+.finish input {
+  flex-shrink: 0;
+}
