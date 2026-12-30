@@ -3,7 +3,7 @@
 	@if (auth.status() === "mfaRequired") {
 		<h1>Code bestätigen</h1>
 		<p>Gib den sechsstelligen Code aus deiner Authenticator-App ein.</p>
-		<form (ngSubmit)="verify()">
+		<form [formGroup]="mfaForm" (ngSubmit)="verify()">
 			<label for="code">Bestätigungscode</label>
 			<input
 				pInputText
@@ -11,9 +11,14 @@
 				inputmode="numeric"
 				autocomplete="one-time-code"
 				maxlength="6"
-				[formControl]="code"
+				formControlName="code"
 			/>
-			<button pButton [disabled]="code.invalid || busy()" [loading]="busy()">
+			<button
+				pButton
+				type="submit"
+				[disabled]="code.invalid || busy()"
+				[loading]="busy()"
+			>
 				Bestätigen
 			</button>
 			<button
@@ -35,7 +40,7 @@
 			</p>
 		} @else {
 			<h1>Willkommen zurück</h1>
-			<p>M dich für deine Lesereise an.</p>
+			<p>Melde dich für deine Lesereise an.</p>
 		}
 		<form [formGroup]="form" (ngSubmit)="login()">
 			<label for="email">E-Mail</label>

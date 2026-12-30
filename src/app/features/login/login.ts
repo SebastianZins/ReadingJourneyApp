@@ -34,6 +34,7 @@ export class Login {
     Validators.required,
     Validators.pattern(APP_CONSTANTS.SETTINGS.mfa),
   ]);
+  readonly mfaForm = this._fb.group({ code: this.code });
 
   login() {
     if (this.form.valid) {

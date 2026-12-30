@@ -3,20 +3,39 @@ import { expect, it, vi } from "vitest";
 import { Login } from "./login";
 import { AuthService } from "../../core/services/auth/auth.service";
 import { provideRouter } from "@angular/router";
-function setup() {
+function setup(status = "unauthenticated") {
   const auth = {
     login: vi.fn(),
     verifyMfa: vi.fn(),
     cancelMfa: vi.fn(),
-    status: () => "unauthenticated",
+    status: () => status,
   };
   TestBed.configureTestingModule({
     providers: [provideRouter([]), { provide: AuthService, useValue: auth }],
   });
   const fixture = TestBed.createComponent(Login);
   fixture.detectChanges();
-  return { login: fixture.componentInstance, auth };
+  return { login: fixture.componentInstance, auth, fixture };
 }
+it("submits the MFA form once without navigating away", async () => {
+  const { fixture, auth } = setup("mfaRequired");
+  const form: HTMLFormElement = fixture.nativeElement.querySelector("form");
+  const input = form.querySelector("input")!;
+  const confirm = form.querySelector("button")!;
+  expect(confirm.disabled).toBe(true);
+  input.value = "012345";
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  fixture.detectChanges();
+  let prevented = false;
+  form.addEventListener("submit", (event) => {
+    prevented = event.defaultPrevented;
+    event.preventDefault();
+  });
+  confirm.click();
+  await fixture.whenStable();
+  expect(prevented).toBe(true);
+  expect(auth.verifyMfa).toHaveBeenCalledExactlyOnceWith("012345");
+});
 it("blocks duplicate submissions and clears only sensitive fields after a failure", async () => {
   const { login, auth } = setup();
   let reject!: (reason: Error) => void;
